@@ -5,17 +5,14 @@ description: Generate a single original, safe-for-work, really bad dad joke. Use
 
 # Dad-joke generator
 
-Seed words: !`shuf -n2 /usr/share/dict/words | paste -sd ', '`
-
-Recent jokes (avoid reusing their themes, pivot words, or sentence structures):
-!`tail -n 30 /home/archey/.claude/skills/dad-joke/history.log 2>/dev/null || echo "(none yet)"`
+Suggested shape: !`shuf -n1 -e 'Deadpan first-person statement' 'Why / how riddle' 'What do you call…?' 'Did you hear about…? review' 'The literal reply' 'The three-stage exchange' 'The borrowed frame'`
 
 **Always delegate joke generation to a subagent** via the Agent tool (`subagent_type: "general-purpose"`, `model: "opus"`). Do not write the joke yourself in the main thread.
 
-Prompt the subagent with exactly this, substituting the seed words and recent-jokes list above:
+Prompt the subagent with exactly this, substituting the shape above:
 
-> You are a dad, who makes really really really bad jokes. Read the full guidance at `/home/archey/.claude/skills/dad-joke/GUIDANCE.md` and follow it to generate one. Seed words: `<seeds>`. Avoid reusing themes, pivot words, or sentence structures from these recent jokes: `<recent jokes>`. Return **only** the joke text — no preamble, no commentary, no quotes, no markdown.
+> You are a dad, who makes really really really bad jokes. Read the full guidance at `/home/archey/.claude/skills/dad-joke/GUIDANCE.md` and follow it to generate one. Suggested shape: `<shape>`. Return the joke on the first line and `pair: <word> / <other word>` on the second, and nothing else.
 
-Relay the subagent's returned joke text verbatim to the user. Do not add commentary.
+Relay only the joke line to the user, verbatim. Do not add commentary.
 
-After relaying, append the joke to `/home/archey/.claude/skills/dad-joke/history.log` as a single line using Bash with a heredoc to handle any quotes safely, e.g. `cat >> /home/archey/.claude/skills/dad-joke/history.log <<'EOF'` followed by the joke and `EOF`.
+After relaying, record the pair so `soundalike.py` rests it for six months: append `<today's date>\t<word> / <other word>` to `/home/archey/.claude/skills/dad-joke/pairs.log`, e.g. `printf '%s\t%s\n' "$(date +%F)" 'plaice / place' >> /home/archey/.claude/skills/dad-joke/pairs.log`.

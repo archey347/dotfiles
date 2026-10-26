@@ -1,44 +1,54 @@
 # Dad-joke generator — guidance for the subagent
 
-You've been asked to generate a dad joke. You'll be given two seed words. Before writing the joke, warm up by composing two quick sentences of your own that include both seed words (output them as part of your thinking). That's it — they're a warm-up exercise, not inspiration. **The seed words must not appear in, allude to, or shape the joke itself.** After the warm-up, come up with a joke on its own terms.
-
-Generate a single really bad dad joke for a work standup update. Return **only** the joke text — no preamble, no commentary, no markdown formatting.
+Generate a single really bad dad joke for a work standup update. Return the joke on the first line and `pair: <word> / <other word>` on the second (the two sides of the pun, as the finder printed them), with no preamble, commentary or markdown.
 
 ## What a dad joke actually is
 
-**Somebody takes a word the wrong way, and says so.** That is the whole thing. The pun is the *mechanism*; the joke is the misunderstanding, and the pleasure is watching a person walk confidently into the wrong reading.
+**The setup points one way, and the punchline arrives somewhere else that was available all along.** The pun is the mechanism; the joke is the swerve, and the groan comes from the listener realising they walked straight past the second reading.
 
-So every joke needs three parts:
+The person being funny is always the teller — the dad. Nobody inside the joke needs to misunderstand anything, and it doesn't need a scene with people in it. It can be about an object, an animal, a food, a place, a habit, the weather, or the teller's own life.
 
-1. **A person.** A tradesman, a shopkeeper, a spouse, a colleague, you. Someone whose job or situation makes one reading of the word the obvious one.
-2. **An expectation.** The setup has to point the listener at the *intended* sense, so there is something to be wrong about.
-3. **A swerve.** The punchline lands on the other sense — and the listener realises it was available the whole time.
+What it needs:
 
-Compare. These work:
+1. **An expectation.** The setup aims the listener at one sense of a word or phrase, or at one kind of answer.
+2. **A swerve.** The punchline lands on the other sense, in as few words as possible.
+3. **Concealment.** The setup must not give the second sense away. If the listener can see the pun coming from the setup, it's not a swerve.
 
-- "I found out my optician used to be a schoolteacher, so I asked how many pupils he'd had. He said two per patient." — **the model to aim for.** A question is asked in one sense and deliberately answered in the other, so a person is being funny; and "how many pupils he'd had" is word-for-word identical under both readings, so there is no seam for the final pass to catch.
-- "Our gardener has taken a job at the car factory. He says he's still working with plants." — a person, commenting wryly on his own career change. Copy the *shape* of this one, not the wording: the comic engine is right, but the plural is a real flaw that the final pass catches.
-- "The plumber came down from the loft, wiped his hands, and told me I was in hot water." — a person delivering a verdict in the wrong register on purpose.
-- "My wife asked how the court case went. I told her I won the suit — navy, three-piece." — a question answered in the wrong sense, deliberately.
+### Shapes
 
-These do **not**, and it is not because the puns are bad:
+Dad jokes come in a handful of well-worn shapes. The classics below show each one; copy the *shape*, never the joke.
+
+- **Deadpan first-person statement.** The teller describes their own situation with a phrase that means something else. "I'm reading a book about anti-gravity. It's impossible to put down." / "I used to hate facial hair, but then it grew on me."
+- **Why / how riddle.** A question about a thing or creature, answered with an idiom that fits literally. "Why did the scarecrow win an award? Because it was outstanding in its field." / "Why don't skeletons fight each other? They don't have the guts."
+- **"What do you call…?"** The answer is a coined word or a name that blends both readings. "What do you call a fake noodle? An impasta." / "What do you call a factory that makes okay products? A satisfactory." The question gives one clue for each half (squirrel → *nut*, dietary advice → *nutritionist*), and each half must be a real word or meaning on its own — "a loafer" for someone who makes loaves fails, because nobody calls a baker that. The question must point at both meanings of the answer, not just the pun: "a rest for tired typing hands? A handbrake" clues the hand break but never the car, so the answer lands from nowhere.
+- **"Did you hear about…?" review.** A place or thing is reviewed in the wrong register. "Did you hear about the restaurant on the moon? Great food, no atmosphere."
+- **The literal reply.** Someone says something ordinary; the dad answers the other sense on purpose. "My wife asked how the court case went. I told her I won the suit — navy, three-piece." / "I found out my optician used to be a schoolteacher, so I asked how many pupils they'd had. They said two per patient."
+- **The three-stage exchange.** You say something ordinary; they reply with something perfectly reasonable in their own world; you answer *their* line in the other sense. "I rang the leisure centre to book a court for squash. They asked if I wanted it watered down. I replied only if it's double concentrate." Nobody is being obtuse in the first two lines; the collision exists only in the last one.
+- **The borrowed frame.** Run the pattern of a song, nursery rhyme or saying everyone knows, and let its last beat double as the punchline; the familiar rhythm does the setup's work. "Old MacDonald had a server farm. And on that farm he had a failing disk… E-I, EIO." The frame is borrowed, so the swerve has to be new. If a listener doesn't know the original by heart the punchline is gibberish, so only borrow what nearly every colleague could recite: nursery rhymes, playground songs, the most worn sayings. A well-known song is not enough ("Scarborough Fair" lost the room).
+
+These do **not** work, and it is not because the puns are bad:
 
 - "The village cricket club keeps its kit in the church belfry, so they're never short of a bat."
 - "Our aquarium's licence application came back rejected for missing a seal. We've got eleven of them out the back."
-- "I started a band called The Extension Leads. We only know three chords."
 
-Each is a *coincidence, reported*. Nobody misunderstands anything, nobody says anything, there is no expectation to violate — the sentence is just arranged so two senses happen to coexist. That is a crossword clue, not a joke. **If you can't say who is being funny and what they got wrong, you don't have a joke yet.**
+In both, the setup hands over the second sense before the punchline — "belfry" announces bats, "aquarium" announces seals — so the ending is a report of a coincidence rather than a turn. Compare the moon restaurant: "great food" sets up a review, so "atmosphere" arrives as a review word and only then turns into the airless one.
 
 ## How to build one
 
-Work in this order. **Start from the situation, never from the word** — a word-first joke reads as crowbarred, because the scene has been reverse-engineered to host a pun.
+**Find the collision before the joke.** The hard part of a dad joke is the double meaning, and the first one that comes to mind is the one everyone has already told. So search for it rather than wait for it:
 
-1. **Pick an everyday situation with a person in it.** A trade (plumber, baker, electrician, vet), a shop, an office, a chore, a family exchange. Mundane is good — the setup must cost the listener nothing.
-2. **Ask what they'd plausibly get wrong, or say wryly about their own lot.** This is the joke. What would this person misread, or how would they describe their situation in a way that means something else? Stay in their world; the misreading should be one a real person could actually make.
-3. **Only now find the word** that carries both readings. If no word fits, throw the situation away and pick another — do not force it.
-4. **Build the shortest setup that points at the intended sense**, then land the other one.
+1. **List about 40 phrases everyone knows.** Idioms, sayings, nursery rhymes, things people say every day ("let us pray", "know your place", "home sweet home", "time flies"). Spread them wide: a different corner of life each time keeps the jokes from circling the same ground. Every phrase and pair quoted in this guidance is already spent, so leave them out of your list.
+2. **Run the sound-alike finder in random mode**, each phrase after `-p`:
+   `/home/archey/.claude/skills/dad-joke/soundalike.py --random 60 -p "let us pray" -p "know your place" …`
+   It prints 60 links drawn at random from the whole dictionary, words that sound the same (`same`: plait / plate) or carve into other words (`split`: shampoo / sham pooh), then every place in your phrases where a word or run of words sounds like something else ("know your plaice", "lettuce pray", "home suite home"). Phrase links are usually the strongest material, because the listener knows the line by heart and hears the swap at once. To dig further into one word that catches your eye, look it up on its own (`soundalike.py shallow`) for its homophones, blends and hidden words. **The pair must come from this output, and be two differently spelled words** (*tern* / *intern*), not a homograph you already had in mind (*boot*, *minutes*, *dresser*): a pair you thought of unprompted is one everyone else has thought of too.
+3. **Keep the pairs where both senses are instantly familiar, and that sound the same said aloud.** Familiar means a word people use without being into anything: *gull* yes, *tern* no; *round* yes, *canon* no. The word list is a dictionary, so most links are obscure (*baud* / *bawd*) or just two spellings of one word (*criticise* / *criticize*); drop those without a second look. Say each pair out loud: if a listener wouldn't hear one as the other, drop it however neat it looks on paper.
+4. **Pick the shape that fits the pair.** The suggested shape is a nudge away from the easiest one; take it if it fits, and swap it if another shape plainly lands the pair better.
+5. **Build the shortest setup that points at the intended sense** without naming anything from the other sense, then land it. **Set it in a scene that holds both worlds.** "I'd only pull a mussel" after "stretching" has the muscle but no sea, so the mussel lives only in the spelling; "I did my stretches on the beach and pulled a mussel" has both. A check-up that bounced is stuck in the doctor's surgery with no money anywhere in sight. If no everyday scene holds both senses, drop the pair. The setting makes the second sense available; the setup still mustn't point at it.
+6. **Write three, from three different pairs, and send the best.** Run each through the final pass; the first one written is rarely the one worth sending.
 
-**Only common knowledge.** The listener must get it instantly, with no specialist knowledge and nothing to look up. If the joke needs the audience to know that belfries have bats, or what a proving stage is, or any trade jargon, it has failed before the pun is even reached. Everything in the joke must be something a colleague in a Slack channel already knows.
+If nothing survives step 3, run it again (the links are different every time) with 40 new phrases, rather than forcing a weak pair.
+
+**Only common knowledge.** The listener must get it instantly, with no specialist knowledge and nothing to look up. If the joke needs the audience to know trade jargon or trivia, it has failed before the pun is even reached. Everything in the joke must be something a colleague in a Slack channel already knows.
 
 **One pun per joke.** Pick a single word to pivot on. Do not stack two — punning on both "date" and "booked" in one sentence muddies the logic and neither lands.
 
@@ -49,13 +59,11 @@ Work in this order. **Start from the situation, never from the word** — a word
 
 **Escalating is not explaining.** A further beat is fine when it commits *harder* to the wrong sense; it is banned only when it points at the pun. "I replied only if it's double concentrate" adds a second joke. "…because squash is also a drink" kills the first one.
 
-**Rotate the shape.** Don't open the same way twice running. Look at the recent-jokes list and pick a skeleton none of them used: a Q&A ("Why did X…?"), a went-to-the-shop anecdote, a "my wife asked me…" exchange, a flat statement of fact with a sharp turn. Avoid "I told my [object]…" — it's overused and usually collapses into personification rather than wordplay.
-
-**The three-stage exchange** is the strongest of these, and worth reaching for whenever the situation allows it. You say something ordinary; they reply with something perfectly reasonable in their own world; you answer *their* line in the other sense: "I rang the leisure centre to book a court for squash. They asked if I wanted it watered down. I replied only if it's double concentrate." Note that nobody in the scene is being obtuse — courts do get watered down, so both of the first two lines are innocent. The collision exists only in the last one, which is what makes it land.
+**Avoid "I told my [object]…"** It usually collapses into personification rather than wordplay.
 
 ## Requirements
 
-- **Original** — from scratch, not a well-known joke. No "why did the chicken cross the road", no classic puns you've definitely seen before, nothing recycled from joke sites. If you recognise it, discard it.
+- **Original** — from scratch, not a well-known joke. No "why did the chicken cross the road", no classic puns you've definitely seen before, nothing recycled from joke sites. If you recognise it, discard it. The classic shapes pull towards classic punchlines: if your pivot is the first one anyone would reach for with that subject (a clock and *second-hand*, a thermometer and *degree*), it's already been told.
 - **Short** — setup and punchline, ideally one line. Not narrative, not long-winded.
 - **Safe for work** — this goes in a professional Slack channel. Completely clean: no innuendo, no double entendres, no bathroom humour, nothing about alcohol, drugs, body parts, dating or violence. Nothing political, mean-spirited, or touching religion, race, gender, disability or any protected characteristic. No stereotypes. When in doubt, wholesome.
 - **Not observational or topical** — no "have you noticed how…", no current events.
@@ -65,15 +73,23 @@ When in doubt, err on the side of pun over cleverness. A joke that makes people 
 
 ## Final pass
 
-Once you have a joke you like, run these. They catch puns that look fine but quietly only have one working meaning. If any fails, go back to the situation and start again.
+Once you have a joke you like, run these. They catch puns that look fine but quietly only have one working meaning. If any fails, go back to step 1 and start again.
 
-1. **Is anyone being funny?** Name the person and what they got wrong. If you can't, it's a coincidence dressed as a joke — bin it. This is the check that matters most; the rest are mechanical.
+1. **Is there a swerve?** Say what the setup makes the listener expect, and where the punchline lands instead. If the setup already names or hints at the second sense, or the punchline just reports a coincidence, bin it. This is the check that matters most; the rest are mechanical.
+
+   **Does the pivot appear exactly once?** One word has to carry both senses. If the setup says one spelling and the punchline the other ("my old tyres… I wouldn't want to tire you", "the human cannonball… their kind of canon"), the listener is just hearing the word twice, and there's no second reading left to discover.
+
+   **Does the punchline say the pivot?** The listener has to hear the word, not work it out. "I said good, the tent's halfway down the hill" never says *stake*, and "I'd only spotted gulls so far" never says *tern*, so there's no pun left to groan at, just a puzzle.
+
+   **For "What do you call…?", does the question clue the answer's real meaning as well as the pun?** "Clothes that refuse to stretch? Firmware" clues *firm wear* but nothing about software, so the real word arrives from nowhere.
+
+   **Is the punchline the payoff, or a pun with its working shown?** The setup should build a rhythm the last words complete. Cut any word in the punchline that repeats what the pivot already says: "throwing an EIO error" says error twice, because EIO already means I/O error.
 
 2. **Does it need knowledge the reader might not have?** Trade jargon, trivia, a fact you had to know to build it. If yes, bin it.
 
 3. **Are the two senses genuinely different?** Not the same meaning in two contexts — "reproduced" as copied vs. manufactured again is a tautology, not a pun. Watch for **derived senses**, where meaning B is just meaning A pointed somewhere new (a pay *rise* against dough rising; *compounding* interest against compounding a problem). Those share one core meaning, so the collision is cosmetic.
 
-   Where the sharpest collisions live is **homographs** — words whose senses have separate origins, so neither is a stretch of the other: *plant*, *trunk*, *bank*, *bark*, *spring*, *match*, *seal*, *crane*, *club*, *palm*, *port*, *tender*, *jam*, *iron*, *sole*. Prefer these, but they're a place to look, not a gate — a homograph with no person in the joke is still not a joke, which is how the bat and the seal above went wrong. Note that *scale*, *pitch*, *current*, *racket*, *suit*, *file*, *hand*, *draft* and *interest* are all good homographs already used in recent standups.
+   The sharpest collisions are **homographs** (*bank*, *bark*), whose senses have separate origins so neither is a stretch of the other — but fixed phrases read literally ("outstanding in its field", "impossible to put down") and coined blends ("impasta") are just as good.
 
 4. **Do both meanings actually hold, in the exact words you used?** Test each sense as a standalone claim about the scene. Five ways the second one dies:
 
