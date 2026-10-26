@@ -1,0 +1,13 @@
+[Unit]
+Description=Apply Redragon K617 lighting
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/k617 apply /etc/k617/colours.json
+DevicePolicy=closed
+DeviceAllow=char-hidraw rw
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

@@ -1,0 +1,18 @@
+{{ if and (index . "k617" | default false) (lookPath "dnf") -}}
+#!/usr/bin/env bash
+# spec:    {{ include "packages/k617/k617.spec" | sha256sum }}
+# tool:    {{ include "packages/k617/k617" | sha256sum }}
+# colours: {{ include "packages/k617/colours.json" | sha256sum }}
+# rules:   {{ include "packages/k617/90-k617.rules" | sha256sum }}
+# service: {{ include "packages/k617/k617-colours.service" | sha256sum }}
+set -euo pipefail
+
+src={{ joinPath .chezmoi.sourceDir "packages/k617" | quote }}
+top=$(mktemp -d)
+trap 'rm -rf "$top"' EXIT
+mkdir -p "$top/SOURCES"
+cp "$src"/k617 "$src"/colours.json "$src"/90-k617.rules "$src"/k617-colours.service "$top/SOURCES/"
+
+rpmbuild -bb --define "_topdir $top" "$src/k617.spec"
+sudo dnf install -y "$top"/RPMS/noarch/k617-*.rpm
+{{ end -}}

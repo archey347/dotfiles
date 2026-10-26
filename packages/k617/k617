@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""Redragon K617-RGB (258a:0049, release 1.03) lighting.
+
+  k617 apply FILE.json      colours from a file: {"default": "RRGGBB", "ESC": "ff0000", ...};
+                            only "default" uses static mode, any named key uses per-key mode;
+                            or {"pattern": NAME, "colours": [A, B]} to draw a pattern
+  k617 static RRGGBB        one colour across the whole keyboard
+  k617 backup FILE          read the lighting profile and save it
+  k617 restore FILE         write a saved profile back (restores the original mode)
+  k617 cell N [RRGGBB]      light one LED grid cell (0-125), everything else off
+  k617 present              exit 0 if the keyboard is plugged in
+  k617 pattern NAME [A B]   draw a pattern once (per-key mode); A and B override its colours
+  k617 animate NAME [A B]   stream a moving pattern until Ctrl-C (experimental live frames)
+  k617 live RRGGBB          one live frame of a single colour (experimental)
+  k617 live-cell N          one live frame lighting only cell N (experimental)
+
+  patterns: checkerboard, stripes, wave, rainbow
+
+Protocol from the Redragon K617 Fizz OpenRGB fork (github.com/pedro-anthony/openRGB),
+which was captured from Redragon's own software.
+"""
+import fcntl
+import json
+import math
+import os
+import sys
+import time
+
+DEV = "/dev/input/by-id/usb-BY_Tech_Gaming_Keyboard-if01-hidraw"
+
+# Only ever talk to the exact firmware we have inspected: other keyboards share this VID:PID and
+# OpenRGB bricked some of them with writes meant for a different model.
+EXPECTED_DESCRIPTOR = bytes.fromhex(
+    "0601000980a10185011981298315002501950375018102950175058101c0050c0901a101850219002aff02"
+    "150026ff7f950175108100c00600ff0901a1018503150026ff00092f750895038102c005010906a10185"
+    "0405071904297015002501750195788102c00600ff0901a1018505150026ff001901290275089505b102"
+    "c00600ff0901a1018506150026ff00190129027508960704b102c005010902a10185070901a100050915"
+    "0025011901290575019505810295038101050116008026ff7f093009317510950281061581257f093875"
+    "089501810605 0c0a380295018106c0c00600ff0901a1018508150026ff0009007508967d01b102c0".replace(" ", "")
+)
+EXPECTED_RELEASE = "0103"
+
+REPORT_SIZE = 1032
+CELLS = 126
+ROW = 21
+# Live frames (report 8), the format Sinodragon streams; assumed to use the same cell numbering.
+LIVE_HEADER = bytes([0x08, 0x0A, 0x7A, 0x01])
+MODE_STATIC, MODE_CUSTOM = 0x01, 0x15
+STATIC_COLOUR_OPTION = 38
+
+# LED grid cell = row * 21 + column, mapped on a US board by lighting each cell in turn.
+KEYS = {
+    "ESC": 21, "1": 22, "2": 23, "3": 24, "4": 25, "5": 26, "6": 27, "7": 28, "8": 29, "9": 30,
+    "0": 31, "MINUS": 32, "EQUAL": 33, "BACKSPACE": 34,
+    "TAB": 42, "Q": 43, "W": 44, "E": 45, "R": 46, "T": 47, "Y": 48, "U": 49, "I": 50, "O": 51,
+    "P": 52, "LEFTBRACE": 53, "RIGHTBRACE": 54, "BACKSLASH": 55,
+    "CAPSLOCK": 63, "A": 64, "S": 65, "D": 66, "F": 67, "G": 68, "H": 69, "J": 70, "K": 71,
+    "L": 72, "SEMICOLON": 73, "APOSTROPHE": 74, "ENTER": 76,
+    "LEFTSHIFT": 84, "Z": 86, "X": 87, "C": 88, "V": 89, "B": 90, "N": 91, "M": 92,
+    "COMMA": 93, "DOT": 94, "SLASH": 95, "RIGHTSHIFT": 97,
+    "LEFTCTRL": 105, "LEFTMETA": 106, "LEFTALT": 107, "SPACE": 110, "RIGHTALT": 113,
+    "FN": 114, "COMPOSE": 117, "RIGHTCTRL": 118,
+}
+
+STATIC_MASK = [
+    0x022, 0x024, 0x026, 0x027, 0x029, 0x02B, 0x02D, 0x02E, 0x02F, 0x030, 0x031, 0x032,
+    0x037, 0x039, 0x03B, 0x03C, 0x03E, 0x040, 0x042, 0x043, 0x044, 0x045, 0x046, 0x047,
+    0x04C, 0x04E, 0x050, 0x051, 0x053, 0x055, 0x057, 0x058, 0x059, 0x05A, 0x05B, 0x05C,
+    0x061, 0x063, 0x065, 0x066, 0x068, 0x06A, 0x06C, 0x06D, 0x06E, 0x06F, 0x070, 0x071,
+    0x076, 0x078, 0x07A, 0x07B, 0x07D, 0x07F, 0x081, 0x082, 0x083, 0x084, 0x085, 0x086,
+    0x08B, 0x08D, 0x08F, 0x090, 0x092, 0x094, 0x096, 0x097, 0x098, 0x099, 0x09A, 0x09B,
+    0x0A0, 0x0A2, 0x0A4, 0x0A5, 0x0A7, 0x0A9, 0x0AB, 0x0AC, 0x0AD, 0x0AE, 0x0AF, 0x0B0,
+    0x0B5, 0x0B7, 0x0B9, 0x0BA, 0x0BC, 0x0BE, 0x0C0, 0x0C1, 0x0C2, 0x0C3, 0x0C4, 0x0C5,
+    0x0CA, 0x0CC, 0x0CE, 0x0CF, 0x0D1, 0x0D3, 0x0D5, 0x0D6, 0x0D7, 0x0D8, 0x0D9, 0x0DA,
+    0x0DF, 0x0E1, 0x0E3, 0x0E4, 0x0E6, 0x0E8, 0x0EA, 0x0EB, 0x0EC, 0x0ED, 0x0EE, 0x0EF,
+    0x0F4, 0x0F6, 0x0F8, 0x0F9, 0x0FB, 0x0FD, 0x0FF, 0x100, 0x101, 0x102, 0x103, 0x104,
+    0x109, 0x10B, 0x10D, 0x10E, 0x110, 0x112, 0x114, 0x115, 0x116, 0x117, 0x118, 0x119,
+    0x11E, 0x120, 0x122, 0x123, 0x125, 0x127, 0x129, 0x12A, 0x12B, 0x12C, 0x12D, 0x12E,
+    0x133, 0x135, 0x137, 0x138, 0x13A, 0x13C, 0x13E, 0x13F, 0x140, 0x141, 0x142, 0x143,
+    0x148, 0x14A, 0x14C, 0x14D, 0x14F, 0x151, 0x153, 0x154, 0x155, 0x156, 0x157, 0x158,
+    0x15D, 0x15F, 0x161, 0x162, 0x164, 0x166, 0x168, 0x169, 0x16A, 0x16B, 0x16C, 0x16D,
+    0x172, 0x174, 0x176, 0x177, 0x179, 0x17B, 0x17D, 0x17E, 0x17F, 0x180, 0x181, 0x182,
+    0x187, 0x189, 0x18B, 0x18C, 0x18E, 0x190, 0x192, 0x193, 0x194, 0x195, 0x196, 0x197,
+    0x19C, 0x19E, 0x1A0, 0x1A1, 0x1A3, 0x1A5, 0x1A7, 0x1A8, 0x1A9, 0x1AA, 0x1AB, 0x1AC,
+    0x1B1, 0x1B3, 0x1B5, 0x1B6, 0x1B8, 0x1BA, 0x1BC, 0x1BD, 0x1BE, 0x1BF, 0x1C0, 0x1C1,
+    0x1C6, 0x1C8, 0x1CA, 0x1CB, 0x1CD, 0x1CF, 0x1D1, 0x1D2, 0x1D3, 0x1D4, 0x1D5, 0x1D6,
+    0x1DB, 0x1DD, 0x1DF, 0x1E0, 0x1E2, 0x1E4, 0x1E6, 0x1E7, 0x1E8, 0x1E9, 0x1EA,
+]
+CUSTOM_TAIL_MASK = [660, 661, 662, 663, 664, 680, 681, 682, 683, 684,
+                    702, 703, 704, 706, 722, 728, 743, 745, 748]
+
+
+def _ioc(nr, size):
+    return (3 << 30) | (size << 16) | (ord("H") << 8) | nr
+
+
+def open_keyboard():
+    real = os.path.realpath(DEV)
+    sysdev = f"/sys/class/hidraw/{os.path.basename(real)}/device"
+    with open(f"{sysdev}/report_descriptor", "rb") as f:
+        descriptor = f.read()
+    with open(f"{sysdev}/../../bcdDevice") as f:
+        release = f.read().strip()
+    if descriptor != EXPECTED_DESCRIPTOR or release != EXPECTED_RELEASE:
+        sys.exit(f"refusing: {real} is not the inspected K617 (release {release}, "
+                 f"descriptor {len(descriptor)} bytes)")
+    return os.open(real, os.O_RDWR)
+
+
+def set_feature(fd, data):
+    buf = bytearray(data)
+    fcntl.ioctl(fd, _ioc(0x06, len(buf)), buf, True)
+
+
+def get_feature(fd, report_id, size):
+    buf = bytearray(size)
+    buf[0] = report_id
+    n = fcntl.ioctl(fd, _ioc(0x07, size), buf, True)
+    return bytes(buf[:n])
+
+
+def read_profile(fd):
+    set_feature(fd, bytes([0x05, 0x83, 0xB6, 0x00, 0x00, 0x00]))
+    time.sleep(0.03)
+    profile = get_feature(fd, 0x06, REPORT_SIZE)
+    if not (len(profile) == 262 and profile[:4] == bytes([0x06, 0x83, 0xB6, 0x00])
+            and profile[14:18] == profile[137:141] == bytes([0x5A, 0xA5, 0x03, 0x03])):
+        sys.exit(f"refusing: unexpected profile response ({len(profile)} bytes): {profile[:20].hex(' ')}")
+    return profile
+
+
+def write_profile(fd, profile):
+    buf = bytearray(REPORT_SIZE)
+    buf[:len(profile)] = profile
+    buf[1] = 0x03
+    set_feature(fd, buf)
+
+
+def apply(colour_report, mode):
+    fd = open_keyboard()
+    # Same order as the OEM app: validate the live profile before writing anything.
+    profile = bytearray(read_profile(fd))
+    set_feature(fd, colour_report)
+    time.sleep(0.05)
+    profile[20] = 0x01 if mode == MODE_CUSTOM else 0x00
+    profile[21] = mode
+    # Static mode's colour option, found by cycling it on the keyboard: 07 is rainbow, 00 the sent colour.
+    if mode == MODE_STATIC:
+        profile[STATIC_COLOUR_OPTION] = 0x00
+    write_profile(fd, profile)
+
+
+def parse_colour(s):
+    s = s.lstrip("#")
+    if len(s) != 6:
+        sys.exit(f"bad colour {s!r}")
+    return tuple(bytes.fromhex(s))
+
+
+def static(colour):
+    buf = bytearray(REPORT_SIZE)
+    buf[:5] = bytes([0x06, 0x08, 0xB8, 0x00, 0x40])
+    for i in STATIC_MASK:
+        buf[i] = 0xFF
+    buf[29:32] = bytes(colour)
+    apply(buf, MODE_STATIC)
+
+
+def custom(cells):
+    buf = bytearray(REPORT_SIZE)
+    buf[:5] = bytes([0x06, 0x09, 0xBC, 0x00, 0x40])
+    for i in CUSTOM_TAIL_MASK:
+        buf[i] = 0xFF
+    for cell, (r, g, b) in cells.items():
+        buf[8 + cell] = b
+        buf[8 + cell + CELLS] = g
+        buf[8 + cell + 2 * CELLS] = r
+    apply(buf, MODE_CUSTOM)
+
+
+def apply_file(path):
+    with open(path) as f:
+        spec = {k.upper(): v for k, v in json.load(f).items()}
+    default = spec.pop("DEFAULT", None)
+    if "PATTERN" in spec:
+        name, colours = pattern_args([spec.pop("PATTERN"), *spec.pop("COLOURS", [])])
+        custom(render(name, 0, colours))
+        return
+    if not spec:
+        static(parse_colour(default or "000000"))
+        return
+    cells = {c: parse_colour(default) for c in KEYS.values()} if default else {}
+    for name, colour in spec.items():
+        if name not in KEYS:
+            sys.exit(f"unknown key {name!r}; known: {' '.join(KEYS)}")
+        cells[KEYS[name]] = parse_colour(colour)
+    custom(cells)
+
+
+# Brighter than they look on screen, since dark colours on LEDs just read as dim.
+TEAL = (0, 233, 255)
+NAVY = (0, 50, 66)
+WHITE = (255, 255, 255)
+
+
+def mix(a, b, f):
+    return tuple(round(x + (y - x) * f) for x, y in zip(a, b))
+
+
+def hue(h):
+    i, f = int(h * 6) % 6, h * 6 % 1
+    return [(255, round(255 * f), 0), (round(255 * (1 - f)), 255, 0), (0, 255, round(255 * f)),
+            (0, round(255 * (1 - f)), 255), (round(255 * f), 0, 255), (255, 0, round(255 * (1 - f)))][i]
+
+
+# Each pattern maps (row, column, time in seconds, colours) to a key colour.
+PATTERNS = {
+    "checkerboard": lambda r, c, t, a, b: a if (r + c + int(t * 4)) % 2 else b,
+    "stripes": lambda r, c, t, a, b: a if (c - r + int(t * 8)) % 6 < 3 else b,
+    "wave": lambda r, c, t, a, b: mix(b, a, 0.5 + 0.5 * math.sin(c * 0.6 - r * 0.3 - t * 3)),
+    "rainbow": lambda r, c, t, a, b: hue((c / 14 + r / 30 + t * 0.25) % 1),
+}
+PATTERN_COLOURS = {"checkerboard": (TEAL, WHITE), "stripes": (TEAL, WHITE),
+                   "wave": (TEAL, NAVY), "rainbow": (WHITE, WHITE)}
+
+
+def render(name, t, colours):
+    a, b = colours or PATTERN_COLOURS[name]
+    return {cell: PATTERNS[name](cell // ROW, cell % ROW, t, a, b) for cell in KEYS.values()}
+
+
+def live(fd, cells):
+    body = bytearray(CELLS * 3)
+    for cell, rgb in cells.items():
+        body[cell * 3:cell * 3 + 3] = bytes(rgb)
+    set_feature(fd, LIVE_HEADER + body)
+
+
+def animate(name, colours, fps):
+    fd = open_keyboard()
+    start = time.monotonic()
+    try:
+        while True:
+            live(fd, render(name, time.monotonic() - start, colours))
+            time.sleep(1 / fps)
+    except KeyboardInterrupt:
+        pass
+
+
+def pattern_args(args):
+    if not args or args[0] not in PATTERNS:
+        sys.exit(f"patterns: {' '.join(PATTERNS)}")
+    colours = tuple(parse_colour(c) for c in args[1:3]) if len(args) >= 3 else None
+    return args[0], colours
+
+
+def main():
+    args = sys.argv[1:]
+    cmd = args[0] if args else ""
+    if cmd == "backup" and len(args) == 2:
+        profile = read_profile(open_keyboard())
+        with open(args[1], "wb") as f:
+            f.write(profile)
+        print(f"saved {len(profile)} bytes to {args[1]}")
+    elif cmd == "restore" and len(args) == 2:
+        with open(args[1], "rb") as f:
+            saved = f.read()
+        fd = open_keyboard()
+        read_profile(fd)
+        write_profile(fd, saved)
+    elif cmd == "static" and len(args) == 2:
+        static(parse_colour(args[1]))
+    elif cmd == "apply" and len(args) == 2:
+        apply_file(args[1])
+    elif cmd == "present" and len(args) == 1:
+        sys.exit(0 if os.path.exists(DEV) else 1)
+    elif cmd == "pattern" and len(args) in (2, 4):
+        name, colours = pattern_args(args[1:])
+        custom(render(name, 0, colours))
+    elif cmd == "animate" and len(args) in (2, 4):
+        name, colours = pattern_args(args[1:])
+        animate(name, colours, fps=15)
+    elif cmd == "live" and len(args) == 2:
+        c = parse_colour(args[1])
+        live(open_keyboard(), {cell: c for cell in range(CELLS)})
+    elif cmd == "live-cell" and len(args) == 2:
+        live(open_keyboard(), {int(args[1]): WHITE})
+    elif cmd == "cell" and len(args) in (2, 3):
+        custom({int(args[1]): parse_colour(args[2]) if len(args) == 3 else (255, 255, 255)})
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()
