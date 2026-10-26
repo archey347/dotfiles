@@ -1,0 +1,941 @@
+#!/usr/bin/env python3
+"""Preview what a merge request from the current branch would show, before pushing.
+
+Usage: mrdiff [BASE] [--wip] [--port N] [--no-open]
+       mrdiff comments [--all] [--json] | reply ID TEXT | resolve ID [--reopen]
+Run inside any git checkout/worktree. BASE defaults to origin's default branch.
+
+Click the + in a line's gutter (drag it for a range) to comment. Comments are kept per
+branch in the repo's git dir, and can be sent to the branch's open GitLab MR as draft
+review notes (via glab), to submit from GitLab's UI.
+"""
+import argparse
+import http.server
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+import uuid
+import webbrowser
+
+REPO = os.getcwd()
+
+
+def git(*args):
+    return subprocess.run(
+        ["git", "-C", REPO, *args], capture_output=True, text=True, check=True
+    ).stdout
+
+
+def default_base():
+    try:
+        return git("symbolic-ref", "--short", "refs/remotes/origin/HEAD").strip()
+    except subprocess.CalledProcessError:
+        pass
+    for ref in ("origin/main", "origin/master", "main", "master"):
+        try:
+            git("rev-parse", "--verify", "--quiet", ref)
+            return ref
+        except subprocess.CalledProcessError:
+            continue
+    sys.exit("mrdiff: couldn't guess a base branch; pass one explicitly")
+
+
+def build(base, wip):
+    merge_base = git("merge-base", base, "HEAD").strip()
+    # Diffing from the merge base (not BASE itself) matches what GitLab shows for an MR.
+    target = [] if wip else ["HEAD"]
+    diff = git("diff", "--no-color", "-M", merge_base, *target)
+    log = git("log", "--format=%h%x00%s%x00%an%x00%ar", f"{merge_base}..HEAD")
+    commits = [dict(zip(("sha", "subject", "author", "when"), l.split("\0")))
+               for l in log.splitlines() if l]
+    return {
+        "base": base,
+        "branch": git("rev-parse", "--abbrev-ref", "HEAD").strip(),
+        "mergeBase": merge_base[:10],
+        "oldRef": merge_base,
+        # Empty means the working tree, for --wip.
+        "newRef": "" if wip else git("rev-parse", "HEAD").strip(),
+        "repo": REPO,
+        "commits": commits,
+        "diff": diff,
+        "wip": wip,
+    }
+
+
+def file_contents(ref, path):
+    """Full file at REF (or the working tree if empty), for expanding collapsed context."""
+    if not path:
+        return None
+    if not ref:
+        full = os.path.realpath(os.path.join(REPO, path))
+        if not full.startswith(os.path.realpath(REPO) + os.sep):
+            return None
+        try:
+            with open(full, "rb") as f:
+                return f.read()
+        except OSError:
+            return None
+    if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", ref):
+        return None
+    r = subprocess.run(["git", "-C", REPO, "show", f"{ref}:{path}"], capture_output=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+class CommentError(Exception):
+    pass
+
+
+COMMENTS_LOCK = threading.Lock()
+
+
+def comments_file():
+    return os.path.join(REPO, git("rev-parse", "--git-common-dir").strip(), "mrdiff-comments.json")
+
+
+def load_comments():
+    try:
+        with open(comments_file()) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+
+def save_comments(all_comments):
+    path = comments_file()
+    with open(path + ".tmp", "w") as f:
+        json.dump(all_comments, f, indent=1)
+    os.replace(path + ".tmp", path)
+
+
+def current_branch():
+    return git("rev-parse", "--abbrev-ref", "HEAD").strip()
+
+
+def gitlab_project():
+    """(host, project path) of the first remote that points at a GitLab, if any."""
+    for name in git("remote").split():
+        url = git("remote", "get-url", name).strip()
+        m = re.fullmatch(r"(?:[a-z+]+://)?(?:[^@/]+@)?([^/:]+)(?::\d+)?[:/](.+?)(?:\.git)?/?", url)
+        if m and "gitlab" in m[1]:
+            return m[1], m[2]
+    return None
+
+
+def glab(host, method, path, body=None):
+    cmd = ["glab", "api", "--hostname", host, "-X", method, path]
+    if body is not None:
+        cmd += ["--input", "-", "-H", "Content-Type: application/json"]
+    try:
+        r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True,
+                           input=None if body is None else json.dumps(body))
+    except FileNotFoundError:
+        raise CommentError("glab isn't installed")
+    if r.returncode:
+        raise CommentError(f"glab api {method} {path} failed: {(r.stderr or r.stdout).strip()}")
+    return json.loads(r.stdout) if r.stdout.strip() else None
+
+
+def send_to_gitlab(c, branch):
+    if c.get("wip"):
+        raise CommentError("this comment was made on uncommitted changes; GitLab can only anchor to pushed commits")
+    project = gitlab_project()
+    if not project:
+        raise CommentError("no GitLab remote found")
+    host, path = project
+    pid = urllib.parse.quote(path, safe="")
+    mrs = glab(host, "GET", f"projects/{pid}/merge_requests?state=opened&source_branch={urllib.parse.quote(branch)}")
+    if not mrs:
+        raise CommentError(f"no open MR for {branch} on {host}/{path}; push and open one first")
+    mr = glab(host, "GET", f"projects/{pid}/merge_requests/{mrs[0]['iid']}")
+    refs = mr["diff_refs"]
+    # Line numbers are only meaningful against the exact diff the comment was made on.
+    if refs["head_sha"] != c["commit"]:
+        raise CommentError(f"the comment is on {c['commit'][:10]} but !{mr['iid']} is at {refs['head_sha'][:10]}; push first")
+    if refs["base_sha"] != c["mergeBase"]:
+        raise CommentError(f"!{mr['iid']} diffs from {refs['base_sha'][:10]}, not {c['mergeBase'][:10]}; reload against the MR's target branch")
+    position = {
+        "position_type": "text",
+        "base_sha": refs["base_sha"],
+        "start_sha": refs["start_sha"],
+        "head_sha": refs["head_sha"],
+        "old_path": c["oldPath"],
+        "new_path": c["path"],
+        **{k: c["position"][k] for k in ("old_line", "new_line") if c["position"].get(k)},
+    }
+    note = glab(host, "POST", f"projects/{pid}/merge_requests/{mr['iid']}/draft_notes",
+                {"note": c["body"], "position": position})
+    c["gitlab"] = {"id": note["id"], "mr": mr["iid"], "url": mr["web_url"]}
+
+
+COMMENT_FIELDS = ("path", "oldPath", "side", "start", "end", "position", "commit", "mergeBase", "wip", "body")
+
+
+def comment_action(req):
+    branch = current_branch()
+    with COMMENTS_LOCK:
+        all_comments = load_comments()
+        comments = all_comments.setdefault(branch, [])
+        by_id = {c["id"]: c for c in comments}
+        action = req.get("action")
+        if action == "add":
+            c = {k: req[k] for k in COMMENT_FIELDS}
+            c.update(id=uuid.uuid4().hex, created=int(time.time()), gitlab=None, resolved=False, replies=[],
+                     author=subprocess.run(["git", "-C", REPO, "config", "user.name"], capture_output=True,
+                                           text=True).stdout.strip() or "you")
+            comments.append(c)
+        else:
+            c = by_id.get(req.get("id"))
+            if c is None:
+                raise CommentError("no such comment")
+            if action == "edit":
+                if c["gitlab"]:
+                    raise CommentError("already sent to GitLab; edit it there")
+                c["body"] = req["body"]
+            elif action == "delete":
+                comments.remove(c)
+            elif action == "reply":
+                c.setdefault("replies", []).append(
+                    {"author": req.get("author", "you"), "body": req["body"], "created": int(time.time())})
+            elif action == "resolve":
+                c["resolved"] = bool(req.get("resolved", True))
+            elif action != "gitlab":
+                raise CommentError(f"unknown action {action!r}")
+        save_comments(all_comments)
+        # Network call outside the save above, so a GitLab failure still keeps the comment locally.
+        if action == "gitlab" or (action == "add" and req.get("gitlab")):
+            send_to_gitlab(c, branch)
+            save_comments(all_comments)
+        return c
+
+
+def comments_cli(argv):
+    ap = argparse.ArgumentParser(prog="mrdiff comments", description="Read and answer this branch's mrdiff comments.")
+    ap.add_argument("--all", action="store_true", help="include resolved comments and ones sent to GitLab")
+    ap.add_argument("--json", action="store_true")
+    sub = ap.add_subparsers(dest="cmd")
+    r = sub.add_parser("reply", help="add a reply to a comment")
+    r.add_argument("id")
+    r.add_argument("body")
+    r.add_argument("--author", default="claude")
+    r = sub.add_parser("resolve", help="mark a comment resolved")
+    r.add_argument("id")
+    r.add_argument("--reopen", action="store_true")
+    args = ap.parse_args(argv)
+
+    def find(prefix):
+        matches = [c for c in load_comments().get(current_branch(), []) if c["id"].startswith(prefix)]
+        if len(matches) != 1:
+            sys.exit(f"mrdiff: {'no' if not matches else 'more than one'} comment matches {prefix!r}")
+        return matches[0]["id"]
+
+    try:
+        if args.cmd == "reply":
+            comment_action({"action": "reply", "id": find(args.id), "body": args.body, "author": args.author})
+        elif args.cmd == "resolve":
+            comment_action({"action": "resolve", "id": find(args.id), "resolved": not args.reopen})
+    except CommentError as e:
+        sys.exit(f"mrdiff: {e}")
+    if args.cmd:
+        return
+
+    head = git("rev-parse", "HEAD").strip()
+    comments = [c for c in load_comments().get(current_branch(), [])
+                if args.all or not (c.get("resolved") or c["gitlab"])]
+    if args.json:
+        print(json.dumps(comments, indent=1))
+        return
+    if not comments:
+        print("No open comments.")
+    for c in comments:
+        lines = f"{c['end']}" if c["start"] == c["end"] else f"{c['start']}-{c['end']}"
+        side = "old" if c["side"] == "deletions" else "new"
+        state = ["resolved"] if c.get("resolved") else []
+        if c["gitlab"]:
+            state.append(f"on GitLab !{c['gitlab']['mr']}")
+        if c.get("wip"):
+            state.append("made on uncommitted changes")
+        elif c["commit"] != head:
+            state.append(f"made on {c['commit'][:10]}, HEAD is {head[:10]}")
+        print(f"[{c['id'][:8]}] {c['path']}:{lines} ({side} side){' - ' + ', '.join(state) if state else ''}")
+        print("    " + c["body"].replace("\n", "\n    "))
+        for r in c.get("replies", []):
+            print(f"    > {r['author']}: " + r["body"].replace("\n", "\n    >   "))
+        print()
+
+
+PAGE = r"""<!doctype html>
+<html><head><meta charset="utf-8"><title>mrdiff</title>
+<style>
+:root { --header-h:52px; --bg:#fff; --fg:#1f2328; --muted:#59636e; --border:#d1d9e0; --panel:#f6f8fa; --accent:#0969da; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#0d1117; --fg:#e6edf3; --muted:#9198a1; --border:#3d444d; --panel:#151b23; --accent:#4493f8; }
+}
+body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui, sans-serif; }
+header { position:sticky; top:0; z-index:10; background:var(--panel); border-bottom:1px solid var(--border);
+  padding:10px 16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+header h1 { font-size:15px; margin:0; font-weight:600; }
+header code { color:var(--accent); }
+header .stat { color:var(--muted); }
+header .spacer { flex:1; }
+select { background:var(--bg); color:var(--fg); border:1px solid var(--border); border-radius:6px; padding:4px 6px; font:inherit; }
+.files { position:relative; }
+.files[hidden] { display:none; }
+.files summary { cursor:pointer; color:var(--muted); }
+.files summary:hover { color:var(--fg); }
+.files ol { position:absolute; top:calc(100% + 8px); left:0; margin:0; padding:8px 12px 8px 2.5em; min-width:24em;
+  max-height:70vh; overflow:auto; background:var(--panel); border:1px solid var(--border); border-radius:6px;
+  box-shadow:0 8px 24px rgb(0 0 0 / .25); white-space:nowrap; }
+.files a { color:var(--fg); text-decoration:none; }
+.files a:hover { color:var(--accent); }
+.files .add { color:#1a7f37; } .files .del { color:#cf222e; }
+.files .tag { color:var(--muted); font-size:12px; }
+.file { margin-bottom:16px; border:1px solid var(--border); border-radius:6px; overflow:clip; scroll-margin-top:calc(var(--header-h) + 8px); }
+.flip { margin-left:8px; padding:1px 8px; font-size:12px; }
+.fold { border:none; background:none; padding:0 2px; color:var(--muted); font-size:12px; width:1.5em; }
+.fold:hover { color:var(--fg); }
+input[type=text] { background:var(--bg); color:var(--fg); border:1px solid var(--border); border-radius:6px; padding:4px 8px; width:16em; font:inherit; }
+button { background:var(--bg); color:var(--fg); border:1px solid var(--border); border-radius:6px; padding:4px 10px; font:inherit; cursor:pointer; }
+button:hover { border-color:var(--accent); }
+main { padding:16px; }
+details.commits { margin-bottom:16px; border:1px solid var(--border); border-radius:6px; padding:8px 12px; }
+details.commits summary { cursor:pointer; font-weight:600; }
+details.commits li { color:var(--muted); }
+details.commits li code { color:var(--accent); }
+details.commits li span { color:var(--fg); }
+.err { color:#cf222e; white-space:pre-wrap; font-family:monospace; }
+.empty { color:var(--muted); padding:40px; text-align:center; }
+/* Comments sit inside the always-light code view, so they stay light on a dark page. */
+.comments { --bg:#fff; --fg:#1f2328; --muted:#59636e; --border:#d1d9e0; --panel:#f6f8fa; --accent:#0969da;
+  color-scheme:light; padding:8px 12px; display:grid; gap:8px; background:var(--bg); border-block:1px solid var(--border);
+  font:14px/1.5 system-ui, sans-serif; color:var(--fg); white-space:normal; }
+.comment { border:1px solid var(--border); border-radius:6px; background:var(--panel); padding:8px 10px; max-width:60em; }
+.comment .meta { display:flex; gap:8px; align-items:center; flex-wrap:wrap; color:var(--muted); font-size:12px; margin-bottom:4px; }
+.comment .meta .spacer { flex:1; }
+.comment .meta button { padding:0 8px; font-size:12px; }
+.comment .meta button.collapse { border:0; background:none; padding:0 2px; color:var(--muted); font-size:14px; line-height:1; }
+.comment .meta button.collapse:hover { color:var(--fg); }
+.comment .badge { border:1px solid var(--border); border-radius:10px; padding:0 6px; }
+.comment .badge.gl { color:var(--accent); border-color:var(--accent); }
+.comment .body { white-space:pre-wrap; overflow-wrap:anywhere; }
+.comment.resolved .body, .comment.resolved .reply { opacity:.6; }
+.comment .reply { border-top:1px solid var(--border); margin-top:6px; padding-top:6px; }
+.comment .reply .meta { margin-bottom:0; }
+.comment textarea { width:100%; box-sizing:border-box; min-height:5em; resize:vertical; font:inherit; background:var(--bg);
+  color:var(--fg); border:1px solid var(--border); border-radius:6px; padding:6px 8px; }
+.comment .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:6px; }
+.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+#toast { position:fixed; right:16px; bottom:16px; z-index:20; max-width:40em; background:var(--panel); border:1px solid #cf222e;
+  border-radius:6px; padding:8px 12px; box-shadow:0 8px 24px rgb(0 0 0 / .25); cursor:pointer; }
+#toast[hidden] { display:none; }
+</style></head>
+<body>
+<header>
+  <h1><code id="branch"></code> → </h1>
+  <form id="f" style="display:contents">
+    <input type="text" id="base" title="Base ref to diff against">
+    <label><input type="checkbox" id="wip"> include uncommitted</label>
+    <button type="submit">Reload</button>
+  </form>
+  <select id="mode" title="Diff layout">
+    <option value="auto">Auto layout</option>
+    <option value="split">Side by side</option>
+    <option value="unified">Unified</option>
+  </select>
+  <details class="files" id="filesMenu" hidden><summary id="stat"></summary><ol id="fileList"></ol></details>
+  <span class="stat" id="commentStat"></span>
+  <button id="sendAll" hidden title="Send unsent comments to the branch's GitLab MR as draft review notes"></button>
+  <span class="spacer"></span>
+  <span class="stat" id="repo"></span>
+</header>
+<div id="toast" class="err" hidden title="Click to dismiss"></div>
+<main>
+  <details class="commits" id="commitsBox"><summary id="commitsSum"></summary><ul id="commits"></ul></details>
+  <div id="diff"></div>
+</main>
+<script type="module">
+import { FileDiff, parsePatchFiles } from 'https://cdn.jsdelivr.net/npm/@pierre/diffs@1.5.1/+esm';
+
+const params = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+let mode = 'auto';
+try { mode = localStorage.getItem('mrdiff.mode') || 'auto'; } catch {}
+if (!['auto', 'split', 'unified'].includes(mode)) mode = 'auto';
+// Per-file manual flips and folds, kept across reloads so a re-run of git doesn't undo them.
+const overrides = new Map();
+const folded = new Set();
+let files = [], views = [], refs = {};
+let comments = [], gitlabOk = false;
+// Threads collapse to an avatar by the line number; resolved ones start that way. Holds the
+// threads the user has opened or closed by hand.
+const collapsedOverride = new Map();
+// One comment being written per file: {side, start, end, text}.
+const drafts = new Map();
+
+// Light code on a dark page reads best; the chrome around it follows the page theme instead.
+const DIFF_CSS = `
+:host { --diffs-light-bg: #f2f3f5; --diffs-min-number-column-width: calc(4ch + 18px); }
+[data-diffs-header][data-sticky] { top: var(--header-h); }
+[data-diffs-header] { background: var(--panel); color: var(--fg); border-bottom: 1px solid var(--border); }
+[data-gutter] [data-column-number] { position: relative; }
+.mrdiff-avatars { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); display: flex; align-items: center;
+  padding: 0; border: 0; background: none; cursor: pointer; z-index: 1; }
+.mrdiff-avatar { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font: 600 7px/1 system-ui, sans-serif;
+  color: #fff; background: #6e49cb; box-shadow: 0 0 0 1px var(--diffs-bg); }
+.mrdiff-avatar + .mrdiff-avatar { margin-left: -8px; }
+.mrdiff-avatars:hover .mrdiff-avatar { box-shadow: 0 0 0 1px #1f75cb; }
+.mrdiff-more { font: 600 9px/1 system-ui, sans-serif; color: #737278; margin-left: 2px; }
+`;
+
+const added = f => f.hunks.reduce((n, h) => n + h.additionLines, 0);
+const deleted = f => f.hunks.reduce((n, h) => n + h.deletionLines, 0);
+
+// Side-by-side earns its width only when deletions pair up with additions (edited lines);
+// pure insertions or deletions read better unified.
+function autoLayout(f) {
+  let paired = 0, changed = 0;
+  for (const h of f.hunks) for (const c of h.hunkContent) {
+    if (c.type !== 'change') continue;
+    paired += 2 * Math.min(c.deletions, c.additions);
+    changed += c.deletions + c.additions;
+  }
+  return changed && paired / changed >= 0.5 ? 'split' : 'unified';
+}
+
+function layoutFor(f) {
+  return overrides.get(f.name) || (mode === 'auto' ? autoLayout(f) : mode);
+}
+
+async function fetchFile(ref, path) {
+  const res = await fetch('/api/file?' + new URLSearchParams({ ref, path }));
+  if (!res.ok) throw new Error(`couldn't load ${path}`);
+  return res.text();
+}
+
+// Patches only carry the changed hunks; expanding collapsed context needs both full sides.
+function loader({ oldRef, newRef }) {
+  return async f => {
+    const newFile = { name: f.name, contents: await fetchFile(newRef, f.name) };
+    if (f.type === 'rename-pure') return { oldFile: null, newFile };
+    const oldName = f.prevName ?? f.name;
+    return { oldFile: { name: oldName, contents: await fetchFile(oldRef, oldName) }, newFile };
+  };
+}
+
+// GitLab anchors a diff note by old_line for removed lines, new_line for added ones, and both for
+// unchanged ones, so map the side-relative number back through the hunks.
+function position(f, side, n) {
+  const both = delta => side === 'additions' ? { old_line: n - delta, new_line: n } : { old_line: n, new_line: n + delta };
+  let delta = 0;
+  for (const h of f.hunks) {
+    let o = h.deletionStart, a = h.additionStart;
+    if ((side === 'additions' ? n < a : n < o)) return both(a - o);
+    for (const c of h.hunkContent) {
+      if (c.type === 'context') {
+        if ((side === 'additions' ? n - a : n - o) < c.lines) return both(a - o);
+        o += c.lines; a += c.lines;
+      } else {
+        if (side === 'additions' && n < a + c.additions) return { new_line: n };
+        if (side === 'deletions' && n < o + c.deletions) return { old_line: n };
+        o += c.deletions; a += c.additions;
+      }
+    }
+    delta = a - o;
+  }
+  return both(delta);
+}
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+const button = (text, onClick, cls) => {
+  const b = el('button', cls, text);
+  b.type = 'button';
+  b.addEventListener('click', onClick);
+  return b;
+};
+
+function showError(msg) {
+  $('toast').textContent = msg;
+  $('toast').hidden = !msg;
+}
+$('toast').addEventListener('click', () => showError(''));
+
+async function postComment(body) {
+  try {
+    const res = await fetch('/api/comments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+    return await res.json();
+  } catch (e) {
+    showError(`Couldn't save the comment: ${e.message}`);
+    return null;
+  }
+}
+
+function applyComments(data) {
+  comments = data.comments;
+  gitlabOk = data.gitlab;
+  showError(data.error || '');
+  views.forEach((v, i) => { v.setLineAnnotations(annotationsFor(files[i])); v.rerender(); });
+  drawCommentStat();
+}
+
+function drawCommentStat() {
+  const names = new Set(files.map(f => f.name));
+  const sent = comments.filter(c => c.gitlab).length;
+  const elsewhere = comments.filter(c => !names.has(c.path)).length;
+  const parts = [];
+  if (comments.length) parts.push(`${comments.length} comment${comments.length === 1 ? '' : 's'}`);
+  if (sent) parts.push(`${sent} on GitLab`);
+  if (elsewhere) parts.push(`${elsewhere} on files not in this diff`);
+  $('commentStat').textContent = parts.join(' · ');
+  const sendable = comments.filter(c => !c.gitlab && !c.wip && !c.resolved);
+  $('sendAll').hidden = !gitlabOk || !sendable.length;
+  $('sendAll').textContent = `Send ${sendable.length} to GitLab`;
+}
+
+$('sendAll').addEventListener('click', async () => {
+  $('sendAll').disabled = true;
+  for (const c of comments.filter(c => !c.gitlab && !c.wip && !c.resolved)) {
+    const data = await postComment({ action: 'gitlab', id: c.id });
+    if (data) applyComments(data);
+    if (!data || data.error) break;
+  }
+  $('sendAll').disabled = false;
+});
+
+function lineLabel(c) {
+  const sign = c.side === 'deletions' ? '−' : '+';
+  return c.start === c.end ? `Line ${sign}${c.end}` : `Lines ${sign}${c.start}–${c.end}`;
+}
+
+function commentCard(c) {
+  const card = el('div', 'comment');
+  const meta = el('div', 'meta');
+  const collapse = button('▾', () => { collapsedOverride.set(c.id, true); redraw(c.path); }, 'collapse');
+  collapse.title = 'Collapse thread';
+  meta.append(collapse, el('span', null, lineLabel(c)));
+  if (c.gitlab) {
+    const a = el('a', 'badge gl', `GitLab draft on !${c.gitlab.mr}`);
+    a.href = c.gitlab.url;
+    a.target = '_blank';
+    meta.append(a);
+  } else {
+    meta.append(el('span', 'badge', 'Local'));
+  }
+  if (c.resolved) meta.append(el('span', 'badge', 'Resolved'));
+  if (c.wip ? refs.newRef : c.commit !== refs.newRef || c.mergeBase !== refs.oldRef)
+    meta.append(el('span', null, `made on ${c.wip ? 'uncommitted changes' : c.commit.slice(0, 10)}, may have moved`));
+  meta.append(el('span', 'spacer'));
+  const body = el('div', 'body', c.body);
+  if (c.gitlab) {
+    meta.append(button('Forget', () => post({ action: 'delete', id: c.id }), null));
+    meta.lastChild.title = 'Remove it here; the GitLab draft stays';
+  } else {
+    meta.append(button('Edit', () => {
+      const ta = el('textarea');
+      ta.value = c.body;
+      const save = () => post({ action: 'edit', id: c.id, body: ta.value });
+      ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save(); });
+      const actions = el('div', 'actions');
+      actions.append(button('Cancel', () => card.replaceWith(commentCard(c))), button('Save', save, 'primary'));
+      body.replaceWith(ta, actions);
+      ta.focus();
+    }));
+    meta.append(button('Reply', () => {
+      const ta = el('textarea');
+      ta.placeholder = 'Reply';
+      const save = () => ta.value.trim() && post({ action: 'reply', id: c.id, body: ta.value });
+      ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save(); });
+      const actions = el('div', 'actions');
+      actions.append(button('Cancel', () => { ta.remove(); actions.remove(); }), button('Reply', save, 'primary'));
+      card.append(ta, actions);
+      ta.focus();
+    }));
+    meta.append(button(c.resolved ? 'Reopen' : 'Resolve', () => {
+      collapsedOverride.delete(c.id);
+      post({ action: 'resolve', id: c.id, resolved: !c.resolved });
+    }));
+    if (gitlabOk && !c.wip && !c.resolved) meta.append(button('Send to GitLab', () => post({ action: 'gitlab', id: c.id })));
+    meta.append(button('Delete', () => { if (confirm('Delete this comment?')) post({ action: 'delete', id: c.id }); }));
+  }
+  card.classList.toggle('resolved', !!c.resolved);
+  card.append(meta, body);
+  for (const r of c.replies ?? []) {
+    const reply = el('div', 'reply');
+    reply.append(el('div', 'meta', r.author), el('div', 'body', r.body));
+    card.append(reply);
+  }
+  return card;
+}
+
+async function post(body) {
+  const data = await postComment(body);
+  if (data) applyComments(data);
+}
+
+function draftForm(f, d) {
+  const card = el('div', 'comment');
+  const ta = el('textarea');
+  ta.value = d.text;
+  ta.placeholder = 'Leave a comment';
+  ta.addEventListener('input', () => { d.text = ta.value; });
+  const close = () => {
+    drafts.delete(f.name);
+    views[files.indexOf(f)].setSelectedLines(null);
+    redraw(f.name);
+  };
+  const save = async toGitlab => {
+    if (!d.text.trim()) return;
+    const data = await postComment({
+      action: 'add', gitlab: toGitlab, body: d.text,
+      path: f.name, oldPath: f.prevName ?? f.name, side: d.side, start: d.start, end: d.end,
+      position: position(f, d.side, d.end),
+      commit: refs.newRef, mergeBase: refs.oldRef, wip: !refs.newRef,
+    });
+    if (!data) return;
+    drafts.delete(f.name);
+    views[files.indexOf(f)].setSelectedLines(null);
+    applyComments(data);
+  };
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save(false);
+    if (e.key === 'Escape' && !d.text) close();
+  });
+  const actions = el('div', 'actions');
+  actions.append(button('Cancel', close));
+  if (gitlabOk && refs.newRef) actions.append(button('Save to GitLab', () => save(true)));
+  actions.append(button('Save locally', () => save(false), 'primary'));
+  const meta = el('div', 'meta', `New comment on ${lineLabel(d).toLowerCase()}`);
+  card.append(meta, ta, actions);
+  requestAnimationFrame(() => ta.focus());
+  return card;
+}
+
+const isCollapsed = c => collapsedOverride.get(c.id) ?? !!c.resolved;
+
+function initials(name) {
+  const words = (name || '?').split(/[\s._-]+/).filter(Boolean);
+  return (words.length > 1 ? words[0][0] + words.at(-1)[0] : words[0].slice(0, 2)).toUpperCase();
+}
+
+// Like GitLab: a collapsed thread is just its author's avatar beside the line number, and clicking
+// it opens the thread again.
+function drawCollapsed(f, root) {
+  if (!root) return;
+  root.querySelectorAll('.mrdiff-avatars').forEach(e => e.remove());
+  const split = !!root.querySelector('code[data-additions]') && !!root.querySelector('code[data-deletions]');
+  const groups = new Map();
+  for (const c of comments) {
+    if (c.path !== f.name || !isCollapsed(c)) continue;
+    const pos = position(f, c.side, c.end);
+    let cell;
+    if (split) {
+      cell = root.querySelector(`code[data-${c.side}] [data-gutter] [data-column-number="${c.end}"]`);
+    } else {
+      const type = pos.old_line && pos.new_line ? 'context' : pos.new_line ? 'change-addition' : 'change-deletion';
+      cell = root.querySelector(`[data-gutter] [data-line-type="${type}"][data-column-number="${pos.new_line ?? pos.old_line}"]`);
+    }
+    if (!cell) continue;
+    if (!groups.has(cell)) groups.set(cell, []);
+    groups.get(cell).push(c);
+  }
+  for (const [cell, cs] of groups) {
+    const holder = document.createElement('button');
+    holder.className = 'mrdiff-avatars';
+    holder.title = cs.map(c => `${c.author ?? 'you'}: ${c.body.split('\n')[0]}`).join('\n');
+    for (const c of cs.slice(0, 3)) {
+      const a = document.createElement('span');
+      a.className = 'mrdiff-avatar';
+      a.textContent = initials(c.author);
+      holder.append(a);
+    }
+    if (cs.length > 3) holder.append(Object.assign(document.createElement('span'), { className: 'mrdiff-more', textContent: `+${cs.length - 3}` }));
+    holder.addEventListener('pointerdown', e => e.stopPropagation());
+    holder.addEventListener('click', e => {
+      e.stopPropagation();
+      cs.forEach(c => collapsedOverride.set(c.id, false));
+      redraw(f.name);
+    });
+    cell.append(holder);
+  }
+}
+
+function redraw(name) {
+  const i = files.findIndex(f => f.name === name);
+  if (i < 0) return;
+  views[i].setLineAnnotations(annotationsFor(files[i]));
+  views[i].rerender();
+}
+
+// Grouped per line, since the viewer gives each line a single annotation slot.
+function annotationsFor(f) {
+  const groups = new Map();
+  const add = (side, lineNumber, item) => {
+    const k = `${side}:${lineNumber}`;
+    if (!groups.has(k)) groups.set(k, { side, lineNumber, metadata: [] });
+    groups.get(k).metadata.push(item);
+  };
+  for (const c of comments) if (c.path === f.name && !isCollapsed(c)) add(c.side, c.end, c);
+  const d = drafts.get(f.name);
+  if (d) add(d.side, d.end, { draft: d });
+  return [...groups.values()];
+}
+
+function drawFile(f, el) {
+  const view = new FileDiff({
+    theme: { dark: 'pierre-dark', light: 'pierre-light' },
+    themeType: 'light',
+    unsafeCSS: DIFF_CSS,
+    diffStyle: layoutFor(f),
+    stickyHeader: true,
+    loadDiffFiles: loader(refs),
+    collapsed: folded.has(f.name),
+    enableGutterUtility: true,
+    onGutterUtilityClick: range => {
+      const side = range.endSide ?? range.side ?? 'additions';
+      const sameSide = (range.side ?? side) === side;
+      const end = sameSide ? Math.max(range.start, range.end) : range.end;
+      const start = sameSide ? Math.min(range.start, range.end) : end;
+      drafts.set(f.name, { side, start, end, text: drafts.get(f.name)?.text ?? '' });
+      view.setLineAnnotations(annotationsFor(f));
+      view.rerender();
+    },
+    renderAnnotation: a => {
+      const box = document.createElement('div');
+      box.className = 'comments';
+      box.append(...a.metadata.map(item => item.draft ? draftForm(f, item.draft) : commentCard(item)));
+      return box;
+    },
+    onPostRender: node => drawCollapsed(f, node.shadowRoot),
+    renderHeaderPrefix: () => {
+      const btn = document.createElement('button');
+      btn.className = 'fold';
+      btn.textContent = folded.has(f.name) ? '▶' : '▼';
+      btn.title = folded.has(f.name) ? 'Expand file' : 'Collapse file';
+      btn.addEventListener('click', () => {
+        folded.has(f.name) ? folded.delete(f.name) : folded.add(f.name);
+        view.setOptions({ ...view.options, collapsed: folded.has(f.name) });
+        view.rerender();
+      });
+      return btn;
+    },
+    renderHeaderMetadata: () => {
+      const btn = document.createElement('button');
+      btn.className = 'flip';
+      btn.textContent = layoutFor(f) === 'split' ? 'Unified' : 'Side by side';
+      btn.title = 'Flip layout for this file';
+      btn.addEventListener('click', () => {
+        overrides.set(f.name, layoutFor(f) === 'split' ? 'unified' : 'split');
+        view.setOptions({ ...view.options, diffStyle: layoutFor(f) });
+        view.rerender();
+        drawFileList();
+      });
+      return btn;
+    },
+  });
+  view.render({ fileDiff: f, containerWrapper: el, lineAnnotations: annotationsFor(f) });
+  return view;
+}
+
+function drawFileList() {
+  const items = files.map((f, i) => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = `#file-${i}`;
+    a.textContent = f.prevName && f.prevName !== f.name ? `${f.prevName} → ${f.name}` : f.name;
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.textContent = ` · ${layoutFor(f)}`;
+    li.append(a, ' ');
+    li.insertAdjacentHTML('beforeend', `<span class="add">+${added(f)}</span> <span class="del">−${deleted(f)}</span>`);
+    li.append(tag);
+    return li;
+  });
+  $('fileList').replaceChildren(...items);
+}
+
+async function load() {
+  const q = new URLSearchParams();
+  if (params.get('base')) q.set('base', params.get('base'));
+  if (params.get('wip')) q.set('wip', '1');
+  const [data, commentData] = await Promise.all([
+    fetch('/api/diff?' + q).then(r => r.json()),
+    fetch('/api/comments').then(r => r.json()),
+  ]);
+  comments = commentData.comments;
+  gitlabOk = commentData.gitlab;
+  views.forEach(v => v.cleanUp());
+  views = [];
+  if (data.error) { $('filesMenu').hidden = true; $('diff').innerHTML = ''; const p = document.createElement('p'); p.className = 'err'; p.textContent = data.error; $('diff').append(p); return; }
+
+  document.title = `mrdiff: ${data.branch} → ${data.base}`;
+  $('branch').textContent = data.branch;
+  $('base').value = data.base;
+  $('wip').checked = data.wip;
+  $('repo').textContent = data.repo;
+
+  $('commitsSum').textContent = `${data.commits.length} commit${data.commits.length === 1 ? '' : 's'} since ${data.mergeBase}`;
+  $('commits').replaceChildren(...data.commits.map(c => {
+    const li = document.createElement('li');
+    li.innerHTML = '<code></code> <span></span> — ';
+    li.children[0].textContent = c.sha;
+    li.children[1].textContent = c.subject;
+    li.append(`${c.author}, ${c.when}`);
+    return li;
+  }));
+
+  refs = { oldRef: data.oldRef, newRef: data.newRef };
+  files = data.diff.trim() ? parsePatchFiles(data.diff).flatMap(p => p.files) : [];
+  $('filesMenu').hidden = !files.length;
+  if (!files.length) { $('diff').innerHTML = '<p class="empty">No changes.</p>'; return; }
+  const add = files.reduce((n, f) => n + added(f), 0), del = files.reduce((n, f) => n + deleted(f), 0);
+  $('stat').textContent = `${files.length} files · +${add} −${del}`;
+  drafts.clear();
+  render();
+  drawCommentStat();
+}
+
+function render() {
+  views.forEach(v => v.cleanUp());
+  $('diff').replaceChildren();
+  drawFileList();
+  views = files.map((f, i) => {
+    const el = document.createElement('div');
+    el.className = 'file';
+    el.id = `file-${i}`;
+    $('diff').append(el);
+    return drawFile(f, el);
+  });
+}
+
+// Keeps sticky file headers and anchor jumps clear of the page header, whose height wraps.
+new ResizeObserver(([e]) => document.documentElement.style.setProperty('--header-h', `${e.target.offsetHeight}px`))
+  .observe(document.querySelector('header'));
+$('fileList').addEventListener('click', e => { if (e.target.closest('a')) $('filesMenu').open = false; });
+document.addEventListener('click', e => { if (!e.target.closest('#filesMenu')) $('filesMenu').open = false; });
+
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  params.set('base', $('base').value.trim());
+  $('wip').checked ? params.set('wip', '1') : params.delete('wip');
+  history.replaceState(null, '', '?' + params);
+  load();
+});
+$('mode').value = mode;
+$('mode').addEventListener('change', () => {
+  mode = $('mode').value;
+  overrides.clear();
+  try { localStorage.setItem('mrdiff.mode', mode); } catch {}
+  if (files.length) render();
+});
+load();
+</script>
+</body></html>
+"""
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        url = urllib.parse.urlparse(self.path)
+        if url.path == "/":
+            self.send(200, "text/html; charset=utf-8", PAGE.encode())
+        elif url.path == "/api/diff":
+            q = urllib.parse.parse_qs(url.query)
+            base = q.get("base", [self.server.base])[0] or self.server.base
+            wip = "wip" in q
+            try:
+                body = build(base, wip)
+            except subprocess.CalledProcessError as e:
+                body = {"error": f"git {' '.join(e.cmd[3:])} failed:\n{e.stderr}"}
+            self.send(200, "application/json", json.dumps(body).encode())
+        elif url.path == "/api/file":
+            q = urllib.parse.parse_qs(url.query)
+            body = file_contents(q.get("ref", [""])[0], q.get("path", [""])[0])
+            if body is None:
+                self.send(404, "text/plain", b"not found")
+            else:
+                self.send(200, "text/plain; charset=utf-8", body)
+        elif url.path == "/api/comments":
+            self.send_comments()
+        else:
+            self.send(404, "text/plain", b"not found")
+
+    def do_POST(self):
+        # Another site open in the browser could otherwise post comments to GitLab as you.
+        origin = f"http://127.0.0.1:{self.server.server_port}"
+        if self.headers.get("Origin") != origin or self.headers.get("Host") != origin[7:]:
+            return self.send(403, "text/plain", b"forbidden")
+        if urllib.parse.urlparse(self.path).path != "/api/comments":
+            return self.send(404, "text/plain", b"not found")
+        req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+        try:
+            comment_action(req)
+            error = None
+        except (CommentError, subprocess.CalledProcessError) as e:
+            error = str(e)
+        except KeyError as e:
+            error = f"missing field {e}"
+        self.send_comments(error)
+
+    def send_comments(self, error=None):
+        body = {
+            "comments": load_comments().get(current_branch(), []),
+            "gitlab": gitlab_project() is not None,
+            "error": error,
+        }
+        self.send(200, "application/json", json.dumps(body).encode())
+
+    def send(self, code, ctype, body):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+def main():
+    if sys.argv[1:2] == ["comments"]:
+        try:
+            git("rev-parse", "--git-dir")
+        except subprocess.CalledProcessError:
+            sys.exit("mrdiff: not inside a git checkout")
+        return comments_cli(sys.argv[2:])
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("base", nargs="?", help="ref to diff against (default: origin's default branch)")
+    ap.add_argument("--wip", action="store_true", help="include uncommitted changes to tracked files")
+    ap.add_argument("--port", type=int, default=0)
+    ap.add_argument("--no-open", action="store_true")
+    args = ap.parse_args()
+
+    try:
+        git("rev-parse", "--git-dir")
+    except subprocess.CalledProcessError:
+        sys.exit("mrdiff: not inside a git checkout")
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    server.base = args.base or default_base()
+    url = f"http://127.0.0.1:{server.server_port}/?base={urllib.parse.quote(server.base)}"
+    if args.wip:
+        url += "&wip=1"
+    print(f"mrdiff: {url}  (Ctrl-C to stop)")
+    if not args.no_open:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
