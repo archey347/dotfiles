@@ -358,7 +358,7 @@ details.commits li span { color:var(--fg); }
   <div id="diff"></div>
 </main>
 <script type="module">
-import { FileDiff, parsePatchFiles } from 'https://cdn.jsdelivr.net/npm/@pierre/diffs@1.5.1/+esm';
+import { FileDiff, parsePatchFiles, getFiletypeFromFileName, setCustomExtension, setLanguageOverride } from 'https://cdn.jsdelivr.net/npm/@pierre/diffs@1.5.1/+esm';
 
 const params = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -410,10 +410,87 @@ function layoutFor(f) {
   return overrides.get(f.name) || (mode === 'auto' ? autoLayout(f) : mode);
 }
 
-async function fetchFile(ref, path) {
-  const res = await fetch('/api/file?' + new URLSearchParams({ ref, path }));
-  if (!res.ok) throw new Error(`couldn't load ${path}`);
-  return res.text();
+// Shared by language sniffing and context expansion; cleared on each load since --wip reads the working tree.
+const fileCache = new Map();
+function fetchFile(ref, path) {
+  const key = `${ref}\0${path}`;
+  if (!fileCache.has(key)) {
+    fileCache.set(key, fetch('/api/file?' + new URLSearchParams({ ref, path })).then(res => {
+      if (!res.ok) throw new Error(`couldn't load ${path}`);
+      return res.text();
+    }).catch(e => { fileCache.delete(key); throw e; }));
+  }
+  return fileCache.get(key);
+}
+
+// The library maps .pl to Prolog.
+for (const ext of ['pl', 'PL', 'psgi', 'cgi']) setCustomExtension(ext, 'perl');
+
+// The library only matches extensions against the whole path, so bare filenames never hit.
+const BASENAME_LANGS = [
+  [/^(GNU)?[Mm]akefile$/, 'makefile'],
+  [/^(Docker|Container)file(\..+)?$/, 'dockerfile'],
+  [/^Jenkinsfile$/, 'groovy'],
+  [/^(Gemfile|Rakefile|Vagrantfile)$/, 'ruby'],
+  [/^cpanfile$/, 'perl'],
+  [/^\.(bashrc|bash_profile|profile)$/, 'bash'],
+  [/^\.zshrc$/, 'zsh'],
+];
+
+const INTERPRETERS = {
+  perl: 'perl', python: 'python', pypy: 'python', bash: 'bash', sh: 'bash', dash: 'bash', ksh: 'bash',
+  zsh: 'zsh', fish: 'fish', ruby: 'ruby', node: 'javascript', nodejs: 'javascript', deno: 'typescript',
+  bun: 'typescript', 'ts-node': 'typescript', tsx: 'typescript', php: 'php', lua: 'lua', tclsh: 'tcl',
+  wish: 'tcl', awk: 'awk', gawk: 'awk', make: 'makefile', Rscript: 'r', osascript: 'applescript',
+  pwsh: 'powershell', groovy: 'groovy', julia: 'julia', elixir: 'elixir', raku: 'raku', perl6: 'raku',
+};
+// Emacs/vim modeline names that differ from shiki's; anything else must already be a value above.
+const MODE_ALIASES = { cperl: 'perl', sh: 'bash', 'shell-script': 'bash', js: 'javascript', ts: 'typescript', py: 'python' };
+const KNOWN_LANGS = new Set([...Object.values(INTERPRETERS), ...BASENAME_LANGS.map(([, l]) => l)]);
+
+function interpreterLang(line) {
+  const m = line.match(/^#!\s*(\S+)(.*)/);
+  if (!m) return null;
+  let prog = m[1].split('/').pop();
+  // env may carry flags (-S) and VAR=value assignments before the real interpreter.
+  if (prog === 'env') prog = m[2].trim().split(/\s+/).find(t => t && !t.startsWith('-') && !t.includes('='))?.split('/').pop();
+  if (!prog) return null;
+  return INTERPRETERS[prog] ?? INTERPRETERS[prog.replace(/[\d.]+$/, '')] ?? null;
+}
+
+function modelineLang(lines) {
+  const known = v => { v = v?.toLowerCase(); v = MODE_ALIASES[v] ?? v; return KNOWN_LANGS.has(v) ? v : null; };
+  for (const line of lines.slice(0, 2)) {
+    const m = line.match(/-\*-\s*(?:.*?\bmode:\s*)?([\w-]+)[\s;]*.*?-\*-/);
+    if (m && known(m[1])) return known(m[1]);
+  }
+  for (const line of [...lines.slice(0, 5), ...lines.slice(-5)]) {
+    const m = line.match(/\b(?:vim?|ex):.*?\b(?:ft|filetype|syntax)=([\w-]+)/);
+    if (m && known(m[1])) return known(m[1]);
+  }
+  return null;
+}
+
+function sniffLang(text) {
+  const lines = text.split('\n', 1000);
+  const first = lines[0] ?? '';
+  return interpreterLang(first) ?? modelineLang(lines)
+    ?? (/^<\?php\b/.test(first) ? 'php' : /^<\?xml\b/.test(first) ? 'xml' : /^<(!doctype html|html)\b/i.test(first) ? 'html' : null);
+}
+
+async function withLang(f) {
+  if (getFiletypeFromFileName(f.name) !== 'text') return f;
+  const base = f.name.split('/').pop();
+  const byName = BASENAME_LANGS.find(([re]) => re.test(base))?.[1];
+  if (byName) return setLanguageOverride(f, byName);
+  if (!f.hunks.length) return f;
+  const [ref, path] = f.type === 'deleted' ? [refs.oldRef, f.prevName ?? f.name] : [refs.newRef, f.name];
+  try {
+    const lang = sniffLang(await fetchFile(ref, path));
+    return lang ? setLanguageOverride(f, lang) : f;
+  } catch {
+    return f;
+  }
 }
 
 // Patches only carry the changed hunks; expanding collapsed context needs both full sides.
@@ -793,7 +870,8 @@ async function load() {
   }));
 
   refs = { oldRef: data.oldRef, newRef: data.newRef };
-  files = data.diff.trim() ? parsePatchFiles(data.diff).flatMap(p => p.files) : [];
+  fileCache.clear();
+  files = data.diff.trim() ? await Promise.all(parsePatchFiles(data.diff).flatMap(p => p.files).map(withLang)) : [];
   $('filesMenu').hidden = !files.length;
   if (!files.length) { $('diff').innerHTML = '<p class="empty">No changes.</p>'; return; }
   const add = files.reduce((n, f) => n + added(f), 0), del = files.reduce((n, f) => n + deleted(f), 0);
