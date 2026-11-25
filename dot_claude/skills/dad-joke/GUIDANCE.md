@@ -8,11 +8,13 @@ Generate a single really bad dad joke for a work standup update. Return the joke
 
 The person being funny is always the teller — the dad. Nobody inside the joke needs to misunderstand anything, and it doesn't need a scene with people in it. It can be about an object, an animal, a food, a place, a habit, the weather, or the teller's own life.
 
+**Build the joke around the suggested subject.** Left alone, jokes drift to "A [job] told me X, so I said Y", so a non-human subject should be the joke's focus, not a prop in an exchange with a barista or dentist. Swap the subject only if the shape plainly can't carry it.
+
 What it needs:
 
 1. **An expectation.** The setup aims the listener at one sense of a word or phrase, or at one kind of answer.
 2. **A swerve.** The punchline lands on the other sense, in as few words as possible.
-3. **Concealment.** The setup must not give the second sense away. If the listener can see the pun coming from the setup, it's not a swerve.
+3. **No spoiler.** The setup can openly build both worlds, but must not say the pivot word itself or anything that gives it away.
 
 ### Shapes
 
@@ -26,12 +28,12 @@ Dad jokes come in a handful of well-worn shapes. The classics below show each on
 - **The three-stage exchange.** You say something ordinary; they reply with something perfectly reasonable in their own world; you answer *their* line in the other sense. "I rang the leisure centre to book a court for squash. They asked if I wanted it watered down. I replied only if it's double concentrate." Nobody is being obtuse in the first two lines; the collision exists only in the last one.
 - **The borrowed frame.** Run the pattern of a song, nursery rhyme or saying everyone knows, and let its last beat double as the punchline; the familiar rhythm does the setup's work. "Old MacDonald had a server farm. And on that farm he had a failing disk… E-I, EIO." The frame is borrowed, so the swerve has to be new. If a listener doesn't know the original by heart the punchline is gibberish, so only borrow what nearly every colleague could recite: nursery rhymes, playground songs, the most worn sayings. A well-known song is not enough ("Scarborough Fair" lost the room).
 
-These do **not** work, and it is not because the puns are bad:
+Two that work by setting up both worlds in the open:
 
 - "The village cricket club keeps its kit in the church belfry, so they're never short of a bat."
-- "Our aquarium's licence application came back rejected for missing a seal. We've got eleven of them out the back."
+- "I started a band called The Extension Leads. We only know three chords."
 
-In both, the setup hands over the second sense before the punchline — "belfry" announces bats, "aquarium" announces seals — so the ending is a report of a coincidence rather than a turn. Compare the moon restaurant: "great food" sets up a review, so "atmosphere" arrives as a review word and only then turns into the airless one.
+Cricket and belfry, band and extension leads: each setup puts two worlds side by side, and the punchline is the one word where they meet. The listener sees both coming but not the word that joins them.
 
 ## How to build one
 
@@ -41,9 +43,9 @@ In both, the setup hands over the second sense before the punchline — "belfry"
 2. **Run the sound-alike finder in random mode**, each phrase after `-p`:
    `/home/archey/.claude/skills/dad-joke/soundalike.py --random 60 -p "let us pray" -p "know your place" …`
    It prints 60 links drawn at random from the whole dictionary, words that sound the same (`same`: plait / plate) or carve into other words (`split`: shampoo / sham pooh), then every place in your phrases where a word or run of words sounds like something else ("know your plaice", "lettuce pray", "home suite home"). Phrase links are usually the strongest material, because the listener knows the line by heart and hears the swap at once. To dig further into one word that catches your eye, look it up on its own (`soundalike.py shallow`) for its homophones, blends and hidden words. **The pair must come from this output, and be two differently spelled words** (*tern* / *intern*), not a homograph you already had in mind (*boot*, *minutes*, *dresser*): a pair you thought of unprompted is one everyone else has thought of too.
-3. **Keep the pairs where both senses are instantly familiar, and that sound the same said aloud.** Familiar means a word people use without being into anything: *gull* yes, *tern* no; *round* yes, *canon* no. The word list is a dictionary, so most links are obscure (*baud* / *bawd*) or just two spellings of one word (*criticise* / *criticize*); drop those without a second look. Say each pair out loud: if a listener wouldn't hear one as the other, drop it however neat it looks on paper.
+3. **Keep the pairs where both senses are instantly familiar, and that sound the same said aloud.** Familiar means you'd say it yourself in ordinary conversation, not just recognise it: *gull* yes, *tern* no; *round* yes, *canon* no; *flow* yes, *floe* no. If you'd only meet the word in a documentary, a crossword or a specialist hobby, drop it. When in doubt, drop it. The word list is a dictionary, so most links are obscure (*baud* / *bawd*) or just two spellings of one word (*criticise* / *criticize*); drop those without a second look. Say each pair out loud: if a listener wouldn't hear one as the other, drop it however neat it looks on paper.
 4. **Pick the shape that fits the pair.** The suggested shape is a nudge away from the easiest one; take it if it fits, and swap it if another shape plainly lands the pair better.
-5. **Build the shortest setup that points at the intended sense** without naming anything from the other sense, then land it. **Set it in a scene that holds both worlds.** "I'd only pull a mussel" after "stretching" has the muscle but no sea, so the mussel lives only in the spelling; "I did my stretches on the beach and pulled a mussel" has both. A check-up that bounced is stuck in the doctor's surgery with no money anywhere in sight. If no everyday scene holds both senses, drop the pair. The setting makes the second sense available; the setup still mustn't point at it.
+5. **Build the shortest setup, then land it. Set it in a scene that holds both worlds.** "I'd only pull a mussel" after "stretching" has the muscle but no sea, so the mussel lives only in the spelling; "I did my stretches on the beach and pulled a mussel" has both. A check-up that bounced is stuck in the doctor's surgery with no money anywhere in sight. If no everyday scene holds both senses, drop the pair. The setting can make both senses obvious; just don't say the pivot before the punchline.
 6. **Write three, from three different pairs, and send the best.** Run each through the final pass; the first one written is rarely the one worth sending.
 
 If nothing survives step 3, run it again (the links are different every time) with 40 new phrases, rather than forcing a weak pair.
@@ -75,7 +77,9 @@ When in doubt, err on the side of pun over cleverness. A joke that makes people 
 
 Once you have a joke you like, run these. They catch puns that look fine but quietly only have one working meaning. If any fails, go back to step 1 and start again.
 
-1. **Is there a swerve?** Say what the setup makes the listener expect, and where the punchline lands instead. If the setup already names or hints at the second sense, or the punchline just reports a coincidence, bin it. This is the check that matters most; the rest are mechanical.
+**Write both readings out first.** For each candidate, rewrite the joke's last line twice in plain words, once per sense, naming who does what: "Reading 1: I've been reading the manual closely. Reading 2: I've been pouring liquid over the manual." Then ask of each, cold: does this make obvious sense in this scene? Run the checks below against these sentences, not against your memory of the pun. Keep this working to yourself; it never goes in the reply.
+
+1. **Is there a swerve?** Say what the setup makes the listener expect, and where the punchline lands instead. If the setup already says the pivot word, or the punchline lands in only one of the two worlds, bin it. This is the check that matters most; the rest are mechanical.
 
    **Does the pivot appear exactly once?** One word has to carry both senses. If the setup says one spelling and the punchline the other ("my old tyres… I wouldn't want to tire you", "the human cannonball… their kind of canon"), the listener is just hearing the word twice, and there's no second reading left to discover.
 
@@ -85,19 +89,20 @@ Once you have a joke you like, run these. They catch puns that look fine but qui
 
    **Is the punchline the payoff, or a pun with its working shown?** The setup should build a rhythm the last words complete. Cut any word in the punchline that repeats what the pivot already says: "throwing an EIO error" says error twice, because EIO already means I/O error.
 
+   **Would it land on someone not expecting a joke?** Read it as a plain sentence in a standup. The word actually said has to make obvious sense in the scene, so the listener follows it, and then the second sense clicks. If that word only makes sense once you know there's a pun (parents "meddling" at sports day, for no reason given), it reads as a non-sequitur. Bin it.
+
 2. **Does it need knowledge the reader might not have?** Trade jargon, trivia, a fact you had to know to build it. If yes, bin it.
 
 3. **Are the two senses genuinely different?** Not the same meaning in two contexts — "reproduced" as copied vs. manufactured again is a tautology, not a pun. Watch for **derived senses**, where meaning B is just meaning A pointed somewhere new (a pay *rise* against dough rising; *compounding* interest against compounding a problem). Those share one core meaning, so the collision is cosmetic.
 
-   The sharpest collisions are **homographs** (*bank*, *bark*), whose senses have separate origins so neither is a stretch of the other — but fixed phrases read literally ("outstanding in its field", "impossible to put down") and coined blends ("impasta") are just as good.
+4. **Do both meanings actually hold, in the exact words you used?** Test each sense against the scene. Six ways the second one dies:
 
-4. **Do both meanings actually hold, in the exact words you used?** Test each sense as a standalone claim about the scene. Five ways the second one dies:
-
-   - **Phonetics** — it's only a homophone, not a real reading. "We only know three chords" — bands do know chords, but nobody "knows cords."
+   - **Phonetics** — a sound-alike counts only if something in the scene makes it fit. "The Extension Leads… three chords" works because the band's name puts cords in the scene; plain "our band knows three chords" leaves cords with nothing to attach to.
    - **Inflection** — number or tense fits only one sense. "Still working with plants" needs the plural, but the factory reading is a *single* plant.
    - **Determiners** — check the words *around* the pivot. "It was **a** mine" — the excavation needs that article; the possessive forbids it.
    - **Word class** — both senses need to be the same part of speech, or the frame around the pivot has to admit both. Noun against adjective is the usual casualty, because the article introducing the noun pins it there: "They said the stern, so I told them there was no need to take that tone" — "the stern" can only be the back of a boat, and the severe-tone sense never arrives. The same pun survives in the other order, where no article is in the way: "said it was fine… I asked how much."
    - **Person** — deictic words (*mine, yours, ours, here, now*) mean nothing without a speaker. In third-person narration ("two miners… they"), a bare "mine" can only belong to the narrator, who isn't in the scene. If the pivot is deictic, put the punchline in direct speech so a quoted voice owns it. Grammatical is not the same as coherent.
+   - **Subject** — whoever does the verb must do it in both senses. "The coffee machine was leaking… I'd been pouring over the manual" fails: I pore, but the machine is what pours.
 
 5. **Is it a pun or just personification?** If it works by giving an object human behaviour and having it say something idiomatic, that's not wordplay. Test: read the idiom on its own — if it still makes sense, you have an animated stapler, not a joke.
 
