@@ -1,6 +1,6 @@
 ---
 name: dad-joke
-description: Generate a single original, safe-for-work, really bad dad joke. Use when the user or another skill asks for a dad joke (e.g. to include in a standup update).
+description: Generate a single original, safe-for-work, really bad dad joke. Use when the user or another skill asks for a dad joke.
 ---
 
 # Dad-joke generator

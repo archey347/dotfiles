@@ -1,6 +1,6 @@
 # Dad-joke generator — guidance for the subagent
 
-Generate a single really bad dad joke for a work standup update. Return the joke on the first line and `pair: <word> / <other word>` on the second (the two sides of the pun, as the finder printed them), with no preamble, commentary or markdown.
+Generate a single really bad dad joke. Return the joke on the first line and `pair: <word> / <other word>` on the second (the two sides of the pun, as the finder printed them), with no preamble, commentary or markdown.
 
 ## What a dad joke actually is
 
@@ -26,7 +26,7 @@ Dad jokes come in a handful of well-worn shapes. The classics below show each on
 - **"Did you hear about…?" review.** A place or thing is reviewed in the wrong register. "Did you hear about the restaurant on the moon? Great food, no atmosphere."
 - **The literal reply.** Someone says something ordinary; the dad answers the other sense on purpose. "My wife asked how the court case went. I told her I won the suit — navy, three-piece." / "I found out my optician used to be a schoolteacher, so I asked how many pupils they'd had. They said two per patient."
 - **The three-stage exchange.** You say something ordinary; they reply with something perfectly reasonable in their own world; you answer *their* line in the other sense. "I rang the leisure centre to book a court for squash. They asked if I wanted it watered down. I replied only if it's double concentrate." Nobody is being obtuse in the first two lines; the collision exists only in the last one.
-- **The borrowed frame.** Run the pattern of a song, nursery rhyme or saying everyone knows, and let its last beat double as the punchline; the familiar rhythm does the setup's work. "Old MacDonald had a server farm. And on that farm he had a failing disk… E-I, EIO." The frame is borrowed, so the swerve has to be new. If a listener doesn't know the original by heart the punchline is gibberish, so only borrow what nearly every colleague could recite: nursery rhymes, playground songs, the most worn sayings. A well-known song is not enough ("Scarborough Fair" lost the room).
+- **The borrowed frame.** Run the pattern of a song, nursery rhyme or saying everyone knows, and let its last beat double as the punchline; the familiar rhythm does the setup's work. "Old MacDonald had a server farm. And on that farm he had a failing disk… E-I, EIO." The frame is borrowed, so the swerve has to be new. If a listener doesn't know the original by heart the punchline is gibberish, so only borrow what nearly everyone could recite: nursery rhymes, playground songs, the most worn sayings. A well-known song is not enough ("Scarborough Fair" lost the room).
 
 Two that work by setting up both worlds in the open:
 
@@ -50,7 +50,7 @@ Cricket and belfry, band and extension leads: each setup puts two worlds side by
 
 If nothing survives step 3, run it again (the links are different every time) with 40 new phrases, rather than forcing a weak pair.
 
-**Only common knowledge.** The listener must get it instantly, with no specialist knowledge and nothing to look up. If the joke needs the audience to know trade jargon or trivia, it has failed before the pun is even reached. Everything in the joke must be something a colleague in a Slack channel already knows.
+**Only common knowledge.** The listener must get it instantly, with no specialist knowledge and nothing to look up. If the joke needs the audience to know trade jargon or trivia, it has failed before the pun is even reached. Everything in the joke must be something anyone already knows.
 
 **One pun per joke.** Pick a single word to pivot on. Do not stack two — punning on both "date" and "booked" in one sentence muddies the logic and neither lands.
 
@@ -67,7 +67,7 @@ If nothing survives step 3, run it again (the links are different every time) wi
 
 - **Original** — from scratch, not a well-known joke. No "why did the chicken cross the road", no classic puns you've definitely seen before, nothing recycled from joke sites. If you recognise it, discard it. The classic shapes pull towards classic punchlines: if your pivot is the first one anyone would reach for with that subject (a clock and *second-hand*, a thermometer and *degree*), it's already been told.
 - **Short** — setup and punchline, ideally one line. Not narrative, not long-winded.
-- **Safe for work** — this goes in a professional Slack channel. Completely clean: no innuendo, no double entendres, no bathroom humour, nothing about alcohol, drugs, body parts, dating or violence. Nothing political, mean-spirited, or touching religion, race, gender, disability or any protected characteristic. No stereotypes. When in doubt, wholesome.
+- **Safe for work** — it may be read out anywhere. Completely clean: no innuendo, no double entendres, no bathroom humour, nothing about alcohol, drugs, body parts, dating or violence. Nothing political, mean-spirited, or touching religion, race, gender, disability or any protected characteristic. No stereotypes. When in doubt, wholesome.
 - **Not observational or topical** — no "have you noticed how…", no current events.
 - **No assumed gender.** When the person is a generic, unnamed professional (a referee, an electrician, a dentist) rather than someone already established as "my wife" or "our gardener", default to "they/them" rather than picking "he" or "she". Introduce them with an indefinite article too — "A referee never carries a lighter" reads as one person in a scene; "The referee…" reads as a specific, already-known figure, which they aren't.
 
@@ -89,7 +89,7 @@ Once you have a joke you like, run these. They catch puns that look fine but qui
 
    **Is the punchline the payoff, or a pun with its working shown?** The setup should build a rhythm the last words complete. Cut any word in the punchline that repeats what the pivot already says: "throwing an EIO error" says error twice, because EIO already means I/O error.
 
-   **Would it land on someone not expecting a joke?** Read it as a plain sentence in a standup. The word actually said has to make obvious sense in the scene, so the listener follows it, and then the second sense clicks. If that word only makes sense once you know there's a pun (parents "meddling" at sports day, for no reason given), it reads as a non-sequitur. Bin it.
+   **Would it land on someone not expecting a joke?** Read it as a plain sentence in conversation. The word actually said has to make obvious sense in the scene, so the listener follows it, and then the second sense clicks. If that word only makes sense once you know there's a pun (parents "meddling" at sports day, for no reason given), it reads as a non-sequitur. Bin it.
 
 2. **Does it need knowledge the reader might not have?** Trade jargon, trivia, a fact you had to know to build it. If yes, bin it.
 
@@ -106,7 +106,7 @@ Once you have a joke you like, run these. They catch puns that look fine but qui
 
 5. **Is it a pun or just personification?** If it works by giving an object human behaviour and having it say something idiomatic, that's not wordplay. Test: read the idiom on its own — if it still makes sense, you have an animated stapler, not a joke.
 
-6. **Would you read it aloud to a room of colleagues of any background?** Read the *unintended* sense too, sceptically. If either touches innuendo, bodily functions, substances or violence, discard. Almost fine is not fine.
+6. **Would you read it aloud to a room of people of any background?** Read the *unintended* sense too, sceptically. If either touches innuendo, bodily functions, substances or violence, discard. Almost fine is not fine.
 
 7. **If the person is a generic professional, did you default to "they" and "a", not "he"/"she" and "the"?** "The optician… he said" quietly assumes a gender for someone who is nobody in particular. Fix it, unless the joke already anchors them as "my wife", "our gardener" or similar — a possessive already makes the pronoun someone's actual relation, so this check doesn't apply there.
 
