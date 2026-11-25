@@ -7,7 +7,7 @@ description: Generate a single original, safe-for-work, really bad dad joke. Use
 
 Suggested shape: !`shuf -n1 -e 'Deadpan first-person statement' 'Why / how riddle' 'What do you call…?' 'Did you hear about…? review' 'The literal reply' 'The three-stage exchange' 'The borrowed frame'`
 
-**Always delegate joke generation to a subagent** via the Agent tool (`subagent_type: "general-purpose"`, `model: "opus"`). Do not write the joke yourself in the main thread.
+**Always delegate joke generation to a subagent** via the Agent tool (`subagent_type: "general-purpose"`, `model: "opus"` — Sonnet's jokes miss). Do not write the joke yourself in the main thread.
 
 Prompt the subagent with exactly this, substituting the shape above:
 
