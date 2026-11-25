@@ -1,0 +1,26 @@
+// For keyboards whose firmware sends Colemak: maps each key back to the UK QWERTY letter at its position.
+default partial alphanumeric_keys
+xkb_symbols "basic" {
+    include "gb"
+    name[Group1] = "English (UK, QWERTY from Colemak firmware)";
+
+    key <AD03> { [ k, K ] };
+    key <AD04> { [ s, S ] };
+    key <AD05> { [ f, F ] };
+    key <AD06> { [ o, O ] };
+    key <AD07> { [ i, I ] };
+    key <AD08> { [ l, L ] };
+    key <AD09> { [ semicolon, colon ] };
+    key <AD10> { [ r, R ] };
+
+    key <AC02> { [ d, D ] };
+    key <AC03> { [ g, G ] };
+    key <AC04> { [ e, E ] };
+    key <AC05> { [ t, T ] };
+    key <AC07> { [ y, Y ] };
+    key <AC08> { [ n, N ] };
+    key <AC09> { [ u, U ] };
+    key <AC10> { [ p, P ] };
+
+    key <AB06> { [ j, J ] };
+};
