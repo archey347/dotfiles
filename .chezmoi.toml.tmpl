@@ -1,6 +1,8 @@
+{{- /* Work machines' changes go through MR review instead */}}
+{{- $autoCommit := not (promptBoolOnce . "is_work_machine" "Is this a work machine (uses a secondary chezmoi source dir)") }}
 [git]
-    autoCommit = true
-    autoPush = true
+    autoCommit = {{ $autoCommit }}
+    autoPush = {{ $autoCommit }}
 
 [data]
     git_name          = {{ promptStringOnce . "git_name" "Git name" | quote }}
