@@ -27,6 +27,11 @@ on-button-left=dismiss
 on-button-right=dismiss-all
 group-by=app-name
 
+{{ if stat (joinPath .chezmoi.homeDir ".config/mako/local") -}}
+# Machine-local rules that don't belong in this repo
+include=~/.config/mako/local
+
+{{ end -}}
 [urgency=low]
 border-color=#{{ .theme.text }}30
 
