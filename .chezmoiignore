@@ -48,3 +48,4 @@ enable-firefox-profile-entries.sh
 .ssh/config.d/00-ghostty-workaround
 {{- end }}
 
+**/__pycache__
