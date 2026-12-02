@@ -4,7 +4,6 @@
 
 WALLPAPER_DIR="$HOME/Pictures/desktop-photos"
 INTERVAL=300       # seconds between wallpaper rotations
-STAGGER=5          # seconds between each monitor update
 
 # Wait for hyprpaper IPC socket to be available
 for i in $(seq 1 20); do
@@ -24,47 +23,32 @@ if [ ${#images[@]} -eq 0 ]; then
     exit 1
 fi
 
-declare -A prev_img
-monitor_idx=0
+pick() {
+    echo "${images[$((RANDOM % ${#images[@]}))]}"
+}
 
-# Set a random wallpaper on each monitor at startup
-mapfile -t monitors < <(hyprctl monitors -j | jq -r '.[] | select(.width > 0) | .name')
-for monitor in "${monitors[@]}"; do
-    img=$(~/.config/hypr/wallpaper-cached.sh "${images[$((RANDOM % ${#images[@]}))]}")
-    hyprctl hyprpaper preload "$img"
-    hyprctl hyprpaper wallpaper "$monitor,$img"
-    prev_img[$monitor]="$img"
-done
+prev_src=$(pick)
+mapfile -t prev_imgs < <(~/.config/hypr/wallpaper-show.sh "$prev_src")
 
-# Shrink the rest now, so no rotation waits on a resize
+# Crop the rest now, so no rotation waits on a resize
+sizes=$(hyprctl monitors -j | jq -r '.[] | select(.width > 0)
+    | if .transform % 2 == 1 then "\(.height)x\(.width)" else "\(.width)x\(.height)" end' | sort -u)
 for img in "${images[@]}"; do
-    ~/.config/hypr/wallpaper-cached.sh "$img" >/dev/null
+    for size in $sizes; do
+        ~/.config/hypr/wallpaper-cached.sh "$img" "$size" >/dev/null
+    done
 done &
 
 while true; do
-    mapfile -t monitors < <(hyprctl monitors -j | jq -r '.[] | select(.width > 0) | .name')
-    n=${#monitors[@]}
-    if (( n == 0 )); then
-        sleep "$INTERVAL"
-        continue
-    fi
+    sleep "$INTERVAL"
 
-    sleep $(( INTERVAL / n ))
+    src=$(pick)
+    [ "$src" = "$prev_src" ] && continue
 
-    monitor="${monitors[$((monitor_idx % n))]}"
-    img=$(~/.config/hypr/wallpaper-cached.sh "${images[$((RANDOM % ${#images[@]}))]}")
-    monitor_idx=$(( monitor_idx + 1 ))
-
-    if [ "${prev_img[$monitor]:-}" = "$img" ]; then
-        continue
-    fi
-
-    hyprctl hyprpaper preload "$img"
-    hyprctl hyprpaper wallpaper "$monitor,$img"
-
-    if [ -n "${prev_img[$monitor]:-}" ]; then
-        hyprctl hyprpaper unload "${prev_img[$monitor]}"
-    fi
-
-    prev_img[$monitor]="$img"
+    mapfile -t imgs < <(~/.config/hypr/wallpaper-show.sh "$src")
+    for img in "${prev_imgs[@]}"; do
+        hyprctl hyprpaper unload "$img" >/dev/null
+    done
+    prev_src="$src"
+    prev_imgs=("${imgs[@]}")
 done

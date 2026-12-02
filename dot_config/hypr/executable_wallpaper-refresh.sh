@@ -3,12 +3,12 @@
 #
 # hyprpaper binds a wallpaper to an output, and that binding dies with the
 # output. Leaving focus mode brings monitors back with nothing painted on them,
-# and wallpaper-slideshow.sh only repaints one monitor per rotation
-# (INTERVAL/n seconds), so a returning monitor can sit black for minutes.
+# and wallpaper-slideshow.sh only repaints at the next rotation, so a returning
+# monitor can sit black for minutes.
 #
-# monitor-setup.sh calls this after every layout change. Each monitor keeps
-# whatever image it is already showing — only monitors without one get a fresh
-# random pick — so this is a no-op visually when everything is already fine.
+# monitor-setup.sh calls this after every layout change. Every monitor gets the
+# photo the others are already showing (a random one only if none has any), so
+# this is a no-op visually when everything is already fine.
 
 set -uo pipefail
 
@@ -28,19 +28,17 @@ for _ in $(seq 1 20); do
     sleep 1
 done
 
-declare -A current
+src=""
 while IFS= read -r line; do
-    [[ "$line" == *" = "* ]] || continue
-    current["${line%% = *}"]="${line#* = }"
-done < <(hyprctl hyprpaper listactive 2>/dev/null)
-
-for monitor in $(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.width > 0) | .name'); do
-    img="${current[$monitor]:-}"
-    if [[ -z "$img" || ! -f "$img" ]]; then
-        img=$(~/.config/hypr/wallpaper-cached.sh "${images[$((RANDOM % ${#images[@]}))]}")
+    [[ "$line" == *": /"* ]] || continue
+    candidate="$WALLPAPER_DIR/$(basename "${line#*: }")"
+    if [[ -f "$candidate" ]]; then
+        src="$candidate"
+        break
     fi
-    # Re-issue both: the image may have been unloaded with the output, and
-    # re-setting a wallpaper the monitor already has costs nothing.
-    hyprctl hyprpaper preload "$img" >/dev/null
-    hyprctl hyprpaper wallpaper "$monitor,$img" >/dev/null
-done
+done < <(hyprctl hyprpaper listactive 2>/dev/null)
+[[ -z "$src" ]] && src="${images[$((RANDOM % ${#images[@]}))]}"
+
+# Re-showing a photo the monitors already have costs nothing, and covers images
+# that were unloaded with their output.
+~/.config/hypr/wallpaper-show.sh "$src" >/dev/null
