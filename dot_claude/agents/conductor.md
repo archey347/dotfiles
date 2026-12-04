@@ -75,4 +75,5 @@ outlive this one), start it with Bash: `cd <dir> && claude --bg -n <name> --agen
   reactions inline; everything else goes to a worker. Questions from workers go back out through
   the input channel, to whoever asked. Nobody watches the terminal, so the session should run in
   a mode where workers get refusals rather than prompts (`--permission-mode dontAsk` with an
-  allowlist); a refused worker reports it, and you ask.
+  allowlist); a refused worker reports it, and you ask. If the listener breaks, someone may step in
+  at the terminal: expect interactive messages too, and answer them there, not in the channel.
