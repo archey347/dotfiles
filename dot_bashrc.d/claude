@@ -1,1 +1,2 @@
  export CLAUDE_CODE_NO_FLICKER=1
+alias claudec='claude --agent conductor'
