@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""PreToolUse hook: keeps a `claude --agent conductor` main session to routing.
+
+In that session only (agent_type "conductor", no agent_id), file edits are denied outside the
+memory directory, and Bash runs only read-only or coordination commands. Subagents, and every
+other session, pass straight through. A `.claude/conductor-allow` file found walking up from cwd
+adds `write: <path prefix>` and `run: <command prefix>` lines.
+"""
+
+import json
+import os
+import re
+import shlex
+import sys
+from pathlib import Path
+
+EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+
+RUN = [
+    "ls", "cat", "head", "tail", "wc", "grep", "rg", "find", "jq", "date", "pwd", "echo", "cd",
+    "stat", "file", "which", "test", "true",
+    "git status", "git log", "git show", "git diff", "git fetch", "git branch", "git worktree list",
+    "git remote", "git rev-parse", "git ls-files", "git ls-remote",
+    "gh pr view", "gh pr list", "gh pr checks", "gh pr diff", "gh issue view", "gh issue list",
+    "gh run view", "gh run list", "gh repo view",
+    "claude agents", "claude logs", "claude stop", "claude --bg", "claude --background",
+]
+
+# Writes, substitutions and chaining that a prefix check can't see past.
+UNSAFE = re.compile(r"`|\$\(|<\(|>|\s-delete\b|\s-exec(dir)?\b|\s-ok\b|\s-fprint")
+HARMLESS_REDIRECT = re.compile(r"\d?>&\d|[\d&]?>\s*/dev/null")
+SPLIT = re.compile(r"&&|\|\||;|\||\n")
+
+ADVICE = ("The conductor routes; it doesn't do the work. Brief a conductor-worker subagent "
+          "(Agent tool, run in the background) for this instead.")
+
+
+def allow_file(cwd):
+    for d in [Path(cwd), *Path(cwd).parents]:
+        f = d / ".claude" / "conductor-allow"
+        if f.is_file():
+            return f
+    return None
+
+
+def extras(cwd):
+    writes, runs = [], []
+    f = allow_file(cwd)
+    if not f:
+        return writes, runs
+    for line in f.read_text().splitlines():
+        kind, _, value = line.partition(":")
+        value = value.strip()
+        if not value or line.lstrip().startswith("#"):
+            continue
+        if kind.strip() == "write":
+            p = Path(os.path.expanduser(value))
+            writes.append(p if p.is_absolute() else f.parent.parent / p)
+        elif kind.strip() == "run":
+            runs.append(value)
+    return writes, runs
+
+
+def under(path, prefix):
+    try:
+        Path(os.path.abspath(path)).relative_to(os.path.abspath(prefix))
+        return True
+    except ValueError:
+        return False
+
+
+def edit_allowed(path, writes):
+    if not path:
+        return False
+    memory = Path.home() / ".claude" / "projects"
+    if under(path, memory) and "/memory/" in os.path.abspath(path):
+        return True
+    return any(under(path, w) for w in writes)
+
+
+def normalise(segment):
+    try:
+        words = shlex.split(segment)
+    except ValueError:
+        return None
+    while words and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", words[0]):
+        words.pop(0)
+    # `git -C <dir> status` should match the `git status` prefix.
+    if len(words) >= 3 and words[0] == "git" and words[1] == "-C":
+        words = ["git", *words[3:]]
+    return " ".join(words)
+
+
+def run_allowed(command, runs):
+    command = HARMLESS_REDIRECT.sub(" ", command)
+    if UNSAFE.search(command):
+        return False
+    for segment in SPLIT.split(command):
+        segment = segment.strip()
+        if not segment:
+            continue
+        words = normalise(segment)
+        if words is None:
+            return False
+        if not any(words == p or words.startswith(p + " ") for p in RUN + runs):
+            return False
+    return True
+
+
+def deny(reason):
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": f"{reason} {ADVICE}",
+    }}))
+
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except ValueError:
+        return
+    if data.get("agent_id") or data.get("agent_type") != "conductor":
+        return
+    tool, args = data.get("tool_name", ""), data.get("tool_input") or {}
+    writes, runs = extras(data.get("cwd") or os.getcwd())
+    if tool in EDIT_TOOLS:
+        path = args.get("file_path") or args.get("notebook_path")
+        if not edit_allowed(path, writes):
+            deny(f"{tool} of {path} is outside what the conductor may write.")
+    elif tool == "Bash":
+        command = args.get("command", "")
+        if not run_allowed(command, runs):
+            deny(f"`{command[:120]}` isn't a read-only or coordination command.")
+
+
+if __name__ == "__main__":
+    main()

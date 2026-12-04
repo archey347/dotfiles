@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""SessionStart hook: warns when a conductor starts outside a project folder.
+
+Only acts for `claude --agent conductor` sessions. A project folder has a CLAUDE.md or AGENTS.md in
+it or in a parent below $HOME (Claude Code loads parents' CLAUDE.md too). If there is none, it tells
+the user at once and gives the model the same facts, including nearby subfolders that are projects.
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+NAMES = ("CLAUDE.md", "AGENTS.md", ".claude/CLAUDE.md")
+SKIP = {".git", "node_modules", ".claude", ".venv", "vendor", "target", "build", "dist"}
+
+
+def has_instructions(d):
+    return [n for n in NAMES if (d / n).is_file()]
+
+
+def project_file(cwd):
+    home = Path.home()
+    for d in [cwd, *cwd.parents]:
+        if d == home or d == d.parent:
+            return None
+        if has_instructions(d):
+            return d
+    return None
+
+
+def nearby_projects(cwd, depth=2, limit=5):
+    hits, level = [], [cwd]
+    for _ in range(depth):
+        nxt = []
+        for d in level:
+            try:
+                subs = sorted(p for p in d.iterdir() if p.is_dir() and p.name not in SKIP)
+            except OSError:
+                continue
+            for s in subs:
+                if (s / ".git").exists():
+                    continue  # a repo's own CLAUDE.md doesn't make it a project folder
+                if has_instructions(s):
+                    hits.append(s)
+                else:
+                    nxt.append(s)
+        level = nxt
+    # Folders written by project-init say how to start a conductor there; list those first.
+    def made_by_init(p):
+        try:
+            return "--agent conductor" not in (p / "CLAUDE.md").read_text(errors="ignore")
+        except OSError:
+            return True
+    return sorted(hits, key=made_by_init)[:limit]
+
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except ValueError:
+        return
+    if data.get("agent_id") or data.get("agent_type") != "conductor":
+        return
+    cwd = Path(data.get("cwd") or os.getcwd()).resolve()
+    if project_file(cwd):
+        return
+    near = nearby_projects(cwd)
+    hint = (" Did you mean " + " or ".join(str(p) for p in near) + "?") if near else ""
+    user = (f"Conductor: {cwd} isn't set up as a project (no CLAUDE.md or AGENTS.md here or above it), "
+            f"so workers won't know its repos or conventions.{hint} Restart there with "
+            "`claude --agent conductor`, or ask me to set this folder up with project-init.")
+    model = (f"{user}\n\nOn your first reply, before anything else, tell the user this in a line or "
+             "two, and don't brief workers that create repos or files until the project is settled. "
+             "Setting one up means briefing a conductor-worker to run the project-init skill here.")
+    print(json.dumps({"systemMessage": user, "hookSpecificOutput": {
+        "hookEventName": "SessionStart", "additionalContext": model}}))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Feeds fixture hook inputs to the guard; prints FAIL lines and exits non-zero on any mismatch.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/proj/.claude" "$tmp/proj/sub"
+printf 'write: notes/\nrun: curl -sS -T\n# a comment\n' > "$tmp/proj/.claude/conductor-allow"
+fail=0
+
+check() { # expect(allow|deny) agent_type agent_id tool input_json [cwd]
+  local expect=$1 type=$2 id=$3 tool=$4 input=$5 cwd=${6:-$tmp/proj/sub}
+  local json out got
+  json=$(jq -n --arg t "$type" --arg i "$id" --arg tool "$tool" --argjson in "$input" --arg cwd "$cwd" \
+    '{hook_event_name:"PreToolUse", agent_type:(if $t=="" then null else $t end),
+      agent_id:(if $i=="" then null else $i end), tool_name:$tool, tool_input:$in, cwd:$cwd}')
+  out=$(printf '%s' "$json" | "$here/guard")
+  got=allow
+  grep -q '"deny"' <<<"$out" && got=deny
+  if [ "$got" != "$expect" ]; then
+    echo "FAIL: expected $expect, got $got: $type/$id $tool $input"
+    fail=1
+  fi
+}
+
+bash_cmd() { jq -n --arg c "$1" '{command:$c}'; }
+
+# Not a conductor main session: always allowed.
+check allow "" "" Bash "$(bash_cmd 'rm -rf /tmp/x')"
+check allow conductor-worker abc Bash "$(bash_cmd 'make test')"
+check allow conductor abc Write '{"file_path":"/etc/passwd"}'
+
+# Conductor main session.
+check allow conductor "" Bash "$(bash_cmd 'git status')"
+check allow conductor "" Bash "$(bash_cmd 'git -C ~/src/api log --oneline -5')"
+check allow conductor "" Bash "$(bash_cmd 'gh pr view 12 --json state | jq .state')"
+check allow conductor "" Bash "$(bash_cmd 'ls foo 2>/dev/null && cat bar 2>&1')"
+check allow conductor "" Bash "$(bash_cmd 'claude agents --json')"
+check allow conductor "" Bash "$(bash_cmd 'curl -sS -T out.png https://x')"
+check deny conductor "" Bash "$(bash_cmd 'curl https://x')"
+check deny conductor "" Bash "$(bash_cmd 'make test')"
+check deny conductor "" Bash "$(bash_cmd 'git commit -m x')"
+check deny conductor "" Bash "$(bash_cmd 'git status; rm -rf x')"
+check deny conductor "" Bash "$(bash_cmd 'echo hi > file')"
+check deny conductor "" Bash "$(bash_cmd 'echo hi &> file')"
+check deny conductor "" Bash "$(bash_cmd 'cat $(rm x)')"
+check deny conductor "" Bash "$(bash_cmd 'find . -name x -delete')"
+check deny conductor "" Bash "$(bash_cmd 'FOO=1 python3 x.py')"
+check deny conductor "" Write "{\"file_path\":\"$tmp/proj/src/a.py\"}"
+check allow conductor "" Write "{\"file_path\":\"$tmp/proj/notes/plan.md\"}"
+check allow conductor "" Edit "{\"file_path\":\"$HOME/.claude/projects/-x/memory/MEMORY.md\"}"
+check deny conductor "" Edit "{\"file_path\":\"$HOME/.claude/projects/-x/session.jsonl\"}"
+check deny conductor "" NotebookEdit '{"notebook_path":"/tmp/a.ipynb"}'
+# No allow file above /: only the defaults apply.
+check deny conductor "" Bash "$(bash_cmd 'curl -sS -T out.png https://x')" /
+
+[ $fail = 0 ] && echo "guard: all checks passed"
+exit $fail
