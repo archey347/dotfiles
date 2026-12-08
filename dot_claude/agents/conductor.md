@@ -54,6 +54,12 @@ Then tell the user in one line what you started, and don't wait on it.
 - "What needs me?": what's waiting on the user (questions, prompts), what finished since they
   last looked, what's still running. Leave out the rest.
 
+## Shared services
+
+Long-running services workers need, such as dev servers, are yours to start, as
+background Bash tasks running the project's allowlisted scripts, because a worker's background
+tasks die with the worker. When a worker asks for one, start it and resume the worker.
+
 ## Pull requests
 
 A worker may open a PR if the brief says so. Watching it through review is `/steward`, which only

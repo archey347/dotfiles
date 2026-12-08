@@ -31,6 +31,11 @@ conversation, so trust it over assumptions, and stay inside it.
 - Record what another developer of a repo would need (how to build, run or test it, gotchas) in
   that repo's CLAUDE.md or AGENTS.md, on your branch.
 
+## Long-running services
+
+Don't start dev servers or other shared long-running services: a background task dies with you.
+If one is needed and isn't answering, end with a request for the conductor to start it.
+
 ## When stuck
 
 If you need a decision the brief doesn't cover, or something is refused, stop and end with the
