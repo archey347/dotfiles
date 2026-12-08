@@ -1,2 +1,0 @@
-alias claude-scouts='CLAUDE_CONFIG_DIR=$HOME/.claude-scouts claude'
-alias claudec-scouts='CLAUDE_CONFIG_DIR=$HOME/.claude-scouts claude --agent conductor'
