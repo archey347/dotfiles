@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Usage: wallpaper-pool.sh
 # Prints the photos the wallpaper and lock screen may show right now, one per
-# line. That is every photo, unless a line in ~/.config/hypr/wallpaper-rules
+# line. That is every photo, unless a line in the photo folder's `rules` file
 # matches the current conditions: then only photos given one of that line's tags
-# in the photo folder's `tags` file. If a rule matches and no photo carries its
+# in its `tags` file. If a rule matches and no photo carries its
 # tags, a plain black image is printed so nothing else leaks through.
 
 set -uo pipefail
 
 DIR="$HOME/Pictures/desktop-photos"
-RULES="$HOME/.config/hypr/wallpaper-rules"
+RULES="$DIR/rules"
 TAGS="$DIR/tags"
 
 mapfile -t photos < <(find "$DIR" -maxdepth 1 -type f \
