@@ -12,11 +12,7 @@
 
 set -uo pipefail
 
-WALLPAPER_DIR="$HOME/Pictures/desktop-photos"
-
-mapfile -d '' images < <(find "$WALLPAPER_DIR" -maxdepth 1 -type f \
-    \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) \
-    -print0)
+mapfile -t images < <(~/.config/hypr/wallpaper-pool.sh)
 [[ ${#images[@]} -eq 0 ]] && exit 0
 
 # Only wait on the IPC socket while hyprpaper is actually starting up (it is
@@ -31,11 +27,13 @@ done
 src=""
 while IFS= read -r line; do
     [[ "$line" == *": /"* ]] || continue
-    candidate="$WALLPAPER_DIR/$(basename "${line#*: }")"
-    if [[ -f "$candidate" ]]; then
-        src="$candidate"
-        break
-    fi
+    name="$(basename "${line#*: }")"
+    for img in "${images[@]}"; do
+        if [[ "$(basename "$img")" == "$name" ]]; then
+            src="$img"
+            break 2
+        fi
+    done
 done < <(hyprctl hyprpaper listactive 2>/dev/null)
 [[ -z "$src" ]] && src="${images[$((RANDOM % ${#images[@]}))]}"
 
