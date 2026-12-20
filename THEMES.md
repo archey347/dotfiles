@@ -35,19 +35,23 @@ no shadows or ledges. Buttons never have borders. Anything that pops over the de
 tooltips, menus, prompts) sits one shade lighter: `.chezmoitemplates/popover` mixes
 `background` 8% toward white, so it follows whatever background a theme sets. That shade
 is what separates a pop-over, so pop-overs have no hairline; only warnings get an edge. Controls are fill-only, the text colour at 7% (13% on hover), and
-standalone ones are pills. Inside a button group only the outer ends are rounded, and inner
-corners nest: an inner radius is the outer radius minus the inset. Fields stay neutral when
-focused, so the accent is only ever "where you are". Spacing sits on a 4px grid.
+standalone ones are pills, as is the highlighted row in a menu or the launcher. On the bar, related
+controls share a capsule rather than each having a box: one rounded island per group, with no
+separators and no fill at rest, only on hover or when switched on (workspaces keep theirs, being
+tabs). With nothing at rest, padding is the visible gap, so the space between items and at a
+capsule's ends is the same 12px. The launcher's search field is a pill too. Inner corners nest: an inner radius is the outer radius minus the inset. Fields stay
+neutral when focused, so the accent is only ever "where you are". Spacing sits on a 4px grid.
 
 ### Liquid glass
 
-With `liquid_glass = true` in `[data]`, the bar's islands and the launcher sit at 75% opacity
+With `liquid_glass = true` in `[data]`, the bar's capsules and the launcher sit at 70% opacity
 over a stronger Hyprland blur, with a light rim on the top edge and half as much on the sides.
 Window borders get the same lighting: a gradient from brighter at the top to fainter below.
 Notifications get the same translucency and blur, but no rim, which mako can't draw.
 The rules live in each app's `glass-on.css` (mako: `glass-on`); `~/.config/hypr/glass.sh` points
 `glass.css` (mako: `glass`) at it, or at the empty `glass-off` file while the power profile is
-power-saver, and turns blur off to match.
+power-saver, and turns blur off to match. Glass changes only materials, never layout, so
+power-saver keeps the same shapes.
 
 Each token has a matching `*_rgb` triple for the same colour.
 

@@ -100,8 +100,9 @@ grim -g "0,120 1920x50" /tmp/waybar-review.png
 - Waybar uses GTK3 CSS, not standard web CSS. Some properties differ
   (e.g., `border-radius`, `min-height`, `padding` work; flexbox does not).
 - `config.jsonc` supports JSONC (comments allowed).
-- The bar is three opaque islands (left, centre, right) with fully rounded ends;
-  its design rules are written up in `THEMES.md`.
+- The bar is a row of opaque capsules with fully rounded ends: workspaces, title,
+  clocks in the centre, then one per group of controls; its design rules are
+  written up in `THEMES.md`.
 - Font stack: `'Montserrat'`, then Font Awesome 6 for glyphs.
 - Module icons use Font Awesome / Nerd Font glyphs.
 - The `chezmoi apply` step is mandatory — editing source files alone does
