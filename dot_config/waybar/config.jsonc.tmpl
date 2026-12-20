@@ -2,7 +2,7 @@
 {
   "layer": "top",
   // "position": "bottom", // Waybar position (top|bottom|left|right)
-  "height": 37, // fixed height so tall title glyphs (emoji) don't grow the bar
+  "height": 34, // fixed height so tall title glyphs (emoji) don't grow the bar
   // "width": 1280, // Waybar width
   "margin-top": 4,
   "margin-bottom": 0,
@@ -15,38 +15,44 @@
     "hyprland/scratchpad",
     "hyprland/window",
   ],
-  "modules-center": [],
+  "modules-center": ["group/clocks"],
+  // Related controls are grouped into segmented button groups
   "modules-right": [
     "mpris",
-    "group/io",
-    "group/system",
-    "group/clocks",
-    "group/toggles",
+    "group/sound",
+    "group/connections",
+    "group/display",
+    "group/power",
     "tray",
     "custom/power",
   ],
-  // Groups only exist to put breathing room between clusters (see style.css).
-  "group/io": {
+  // Each group's first module must never hide: style.css hangs the separators off the rest
+  "group/sound": {
     "orientation": "horizontal",
-    "modules": ["pulseaudio", "custom/network", "custom/vpn", "custom/bluetooth", "custom/printer"],
+    "modules": ["pulseaudio", "pulseaudio#mic"],
   },
-  "group/system": {
+  "group/connections": {
     "orientation": "horizontal",
-    "modules": ["cpu", "memory", "temperature", "backlight", "battery"],
+    "modules": ["custom/network", "custom/vpn", "custom/printer", "custom/bluetooth"],
+  },
+  "group/display": {
+    "orientation": "horizontal",
+    "modules": ["backlight", "idle_inhibitor", "custom/focus"],
+  },
+  // cpu, memory and temperature only appear past their thresholds
+  "group/power": {
+    "orientation": "horizontal",
+    "modules": ["battery", "cpu", "memory", "temperature", "power-profiles-daemon"],
   },
   "group/clocks": {
     "orientation": "horizontal",
-    // West to east, with the local clock placed by its UTC offset (as of chezmoi apply)
+    // Date first, then times west to east, with the local clock placed by its UTC offset (as of chezmoi apply)
     {{- $here := now | date "-0700" | atoi }}
-    "modules": [
-{{- range .world_clocks | default list }}{{ if lt (dateInZone "-0700" now .timezone | atoi) $here }}"clock#{{ .label | lower }}", {{ end }}{{ end -}}
+    "modules": ["clock#date",
+{{- range get . "world_clocks" | default list }}{{ if lt (dateInZone "-0700" now .timezone | atoi) $here }}"clock#{{ .label | lower }}", {{ end }}{{ end -}}
 "clock"
-{{- range .world_clocks | default list }}{{ if ge (dateInZone "-0700" now .timezone | atoi) $here }}, "clock#{{ .label | lower }}"{{ end }}{{ end -}}
+{{- range get . "world_clocks" | default list }}{{ if ge (dateInZone "-0700" now .timezone | atoi) $here }}, "clock#{{ .label | lower }}"{{ end }}{{ end -}}
 ],
-  },
-  "group/toggles": {
-    "orientation": "horizontal",
-    "modules": ["power-profiles-daemon", "idle_inhibitor", "custom/focus"],
   },
   "hyprland/window": {
     "max-length": 90,
@@ -123,7 +129,7 @@
   },
   "tray": {
     "icon-size": 14,
-    "spacing": 14,
+    "spacing": 0, // the icons are segments of one button group (see style.css)
     // Font Awesome renders so tray icons match the rest of the bar
     "icons": {
       "1Password_status_icon_1": "{{ .chezmoi.homeDir }}/.config/waybar/icons/1password.png",
@@ -134,13 +140,18 @@
     //   "TelegramDesktop": "$HOME/.local/share/icons/hicolor/16x16/apps/telegram.png"
     // }
   },
-  "clock": {
-    // "timezone": "America/New_York",
-    "format": "<span fgalpha='60%'>{0:%a %d %b}</span>  {0:%H:%M}",
-    "format-alt": "{:%Y-%m-%d}",
+  "clock#date": {
+    "format": "{:%a %d %b}",
+    "on-click": "$HOME/.config/hypr/open-url.sh https://calendar.google.com",
     "tooltip-format": "<big>{:%B %Y}</big>\n<tt><small>{calendar}</small></tt>",
   },
-{{- range .world_clocks | default list }}
+  "clock": {
+    // Labelled like the world clocks, from the first letters of this machine's timezone city
+    {{- $tz := output "timedatectl" "show" "-p" "Timezone" "--value" | trim }}
+    "format": "<span fgalpha='60%'>{{ base $tz | replace "_" " " | trunc 3 | upper }}</span> {:%H:%M}",
+    "tooltip-format": "<big>{:%B %Y}</big>\n<tt><small>{calendar}</small></tt>",
+  },
+{{- range get . "world_clocks" | default list }}
   "clock#{{ .label | lower }}": {
     "timezone": "{{ .timezone }}",
     "format": "<span fgalpha='60%'>{{ .label }}</span> {:%H:%M}",
@@ -183,8 +194,6 @@
     "format-charging": "<span fgalpha='55%' rise='-1024'></span> {capacity}%",
     "format-plugged": "<span fgalpha='55%' rise='-1024'></span> {capacity}%",
     "format-alt": "{icon} {time}",
-    // "format-good": "", // An empty format will hide the module
-    // "format-full": "",
     "format-icons": ["", "", "", "", ""],
   },
   "battery#bat2": {
@@ -210,12 +219,10 @@
   },
   "pulseaudio": {
     // "scroll-step": 1, // %, can be a float
-    "format": "<span fgalpha='55%' rise='-1024'>{icon}</span> {volume}% {format_source}",
-    "format-bluetooth": "{volume}% {icon} {format_source}",
-    "format-bluetooth-muted": " {icon} {format_source}",
-    "format-muted": " {format_source}",
-    "format-source": "<span color='#{{ .theme.error }}'></span>",
-    "format-source-muted": "",
+    "format": "<span fgalpha='55%' rise='-1024'>{icon}</span> {volume}%",
+    "format-bluetooth": "{volume}% {icon}",
+    "format-bluetooth-muted": " {icon}",
+    "format-muted": "",
     "format-icons": {
       "headphone": "",
       "hands-free": "",
@@ -225,7 +232,24 @@
       "car": "",
       "default": ["", "", ""],
     },
-    "on-click": "pavucontrol",
+    "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
+    "on-click-right": "pavucontrol",
+    "max-volume": 150, // scroll may boost past 100%, matching the mic
+  },
+  // The source half of the pulseaudio module, as its own segment: red while live, dimmed when muted
+  "pulseaudio#mic": {
+    "format": "{format_source}",
+    "format-muted": "{format_source}",
+    "format-bluetooth": "{format_source}",
+    "format-bluetooth-muted": "{format_source}",
+    "format-source": "<span color='#{{ .theme.error }}' rise='-1024'>\uf130</span> {volume}%",
+    "format-source-muted": "<span fgalpha='55%' rise='-1024'>\uf131</span> {volume}%",
+    "tooltip-format": "{source_desc}",
+    "on-click": "pactl set-source-mute @DEFAULT_SOURCE@ toggle",
+    "on-click-right": "pavucontrol --tab=4",
+    // -l 1.5 caps the boost at 150%; pactl would boost the mic without limit
+    "on-scroll-up": "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SOURCE@ 2%+",
+    "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 2%-",
   },
   "custom/media": {
     "format": "{icon} {text}",
@@ -273,6 +297,8 @@
   "custom/power": {
     "format": "",
     "tooltip": false,
+    // Waybar only tracks hover on modules with a click action; "menu" alone does not count
+    "on-click-middle": ":",
     "menu": "on-click",
     "menu-file": "$HOME/.config/waybar/power_menu.xml", // Menu file in resources folder
     "menu-actions": {

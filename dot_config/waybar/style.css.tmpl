@@ -1,5 +1,4 @@
-/* Every module is its own keycap: a solid right/bottom ledge marks what can be pressed.
-   Groups are separated by spacing only. */
+/* Islands and pills borrow the windows' materials: opaque surfaces, faint white hairlines, no shadows */
 * {
     font-family: 'Montserrat', 'Font Awesome 6 Free Solid', 'Font Awesome 6 Free', 'Font Awesome 6 Brands', sans-serif;
     font-size: 12px;
@@ -10,15 +9,13 @@
 
 window#waybar {
     background-color: transparent;
-    border: none;
-    border-radius: 8px;
     color: #{{ .theme.text }};
 }
 
 tooltip {
     background-color: #{{ .theme.surface }};
-    border: 1px solid rgba({{ .theme.text_rgb }}, 0.35);
-    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 8px;
 }
 
 tooltip label {
@@ -29,161 +26,258 @@ tooltip label {
 button {
     background-image: none;
     border: none;
-    border-radius: 6px;
     box-shadow: none;
 }
 
+/* Opaque so the wallpaper can't tint them a different material from the windows; the radius is
+   half the bar height, so the ends are fully round */
+.modules-left,
+.modules-center,
+.modules-right {
+    background-color: #{{ .theme.background }};
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 17px;
+    padding: 0 2px;
+}
+
+/* With the islands' 2px padding, pills sit 5px inside each island on every side and 4px apart */
 #workspaces,
-#io,
-#system,
 #clocks,
-#toggles {
-    background-color: transparent;
-    border: none;
-    margin: 0 8px;
+#sound,
+#connections,
+#display,
+#power {
+    margin: 4px 2px;
     padding: 0;
 }
 
-/* Opaque and styled like a tiled window, so the wallpaper can't tint it a different material */
-.modules-left,
-.modules-right {
-    background-color: #{{ .theme.background }};
-    border: 1px solid rgba({{ .theme.text_rgb }}, 0.16);
-    border-radius: 8px;
-}
-
-/* Keycaps at the ends of a box keep the same 5px inset from its edge as above and below them */
 #workspaces {
-    margin-left: 4px;
+    margin: 4px 0;
 }
 
-#io {
-    margin-left: 4px;
-}
-
-/* Keycaps */
+/* Pills */
 #workspaces button,
+#mpris,
+#tray,
+#custom-power,
+#sound,
+#connections,
+#display,
+#power {
+    background-color: rgba({{ .theme.text_rgb }}, 0.07);
+    border: 1px solid transparent;
+    border-radius: 12px;
+}
+
+/* No border on groups, so a segment's highlight reaches the pill's edge */
+#tray,
+#sound,
+#connections,
+#display,
+#power {
+    border: none;
+}
+
+#workspaces button {
+    color: rgba({{ .theme.text_rgb }}, 0.7);
+    margin: 0 2px;
+    /* Timed like Hyprland's workspace fade (speed 1.94, almostLinear), so the pills move with it */
+    transition: min-width 194ms cubic-bezier(0.5, 0.5, 0.75, 1),
+                background-color 194ms cubic-bezier(0.5, 0.5, 0.75, 1),
+                color 194ms cubic-bezier(0.5, 0.5, 0.75, 1);
+}
+
+#mpris,
+#tray,
+#custom-power {
+    color: #{{ .theme.text }};
+    margin: 4px 2px;
+    padding: 0 8px;
+}
+
+/* Segments of a button group */
 #pulseaudio,
 #custom-network,
-#custom-bluetooth,
 #custom-vpn,
 #custom-printer,
+#custom-bluetooth,
+#backlight,
+#idle_inhibitor,
+#custom-focus,
+#battery,
 #cpu,
 #memory,
 #temperature,
-#backlight,
-#power-profiles-daemon,
-#battery,
-#clock,
+#power-profiles-daemon {
+    color: #{{ .theme.text }};
+    padding: 0 8px;
+    border-radius: 0;
+}
+
+/* Standalone icon buttons are circles, so the icon has the same space on all four sides; icon
+   segments keep their text neighbours' side padding, as squares cramped the wider icons */
+#workspaces button,
+#custom-power {
+    min-width: 22px;
+    padding: 0;
+}
+
+/* Separators hang off every segment but the first, which is the one module per group that never hides */
+#pulseaudio.mic,
+#custom-vpn,
+#custom-printer,
+#custom-bluetooth,
 #idle_inhibitor,
 #custom-focus,
-#tray,
-#mpris,
-#custom-power {
-    background-color: #{{ .theme.surface }};
-    color: #{{ .theme.text }};
-    border: 1px solid rgba({{ .theme.text_rgb }}, 0.3);
-    border-radius: 6px;
-    box-shadow: 3px 3px 0 0 rgba({{ .theme.text_rgb }}, 0.35);
-    margin: 5px 4px 8px 1px;
-    padding: 2px 8px;
+#cpu,
+#memory,
+#temperature,
+#power-profiles-daemon {
+    border-left: 1px solid rgba({{ .theme.background_rgb }}, 0.9);
 }
 
+/* Only a group's outer ends are rounded; the last segments named here never hide either */
+#pulseaudio,
+#custom-network,
+#backlight,
+#battery {
+    border-radius: 12px 0 0 12px;
+}
+
+#pulseaudio.mic,
+#custom-bluetooth,
+#custom-focus,
+#power-profiles-daemon {
+    border-radius: 0 12px 12px 0;
+}
+
+/* The tray is a button group too, one segment per app */
+#tray {
+    padding: 0;
+    -gtk-icon-style: symbolic;
+}
+
+#tray > widget {
+    padding: 0;
+    border-radius: 0;
+}
+
+/* Tray item wrappers ignore padding, so it goes on the icon inside */
+#tray > widget > image {
+    padding: 0 6px;
+}
+
+#tray > widget:not(:first-child) {
+    border-left: 1px solid rgba({{ .theme.background_rgb }}, 0.9);
+}
+
+#tray > widget:first-child {
+    border-radius: 12px 0 0 12px;
+}
+
+#tray > widget:last-child {
+    border-radius: 0 12px 12px 0;
+}
+
+#tray > widget:only-child {
+    border-radius: 12px;
+}
+
+#tray > .needs-attention {
+    background-color: rgba({{ .theme.error_rgb }}, 0.45);
+}
+
+/* Hover */
 #workspaces button:hover,
+#mpris:hover,
+#custom-power:hover,
+#tray > widget:hover,
 #pulseaudio:hover,
 #custom-network:hover,
-#custom-bluetooth:hover,
 #custom-vpn:hover,
 #custom-printer:hover,
+#custom-bluetooth:hover,
 #backlight:hover,
-#battery:hover,
-#clock:hover,
 #idle_inhibitor:hover,
 #custom-focus:hover,
-#power-profiles-daemon:hover,
-#mpris:hover {
-    background-color: #{{ .theme.surface_hover }};
-    border-color: rgba({{ .theme.text_rgb }}, 0.65);
-    box-shadow: 3px 3px 0 0 rgba({{ .theme.text_rgb }}, 0.65);
-}
-
-#clock {
-    font-weight: 700;
-    padding: 2px 12px;
-}
-{{- range .world_clocks | default list }}
-
-#clock.{{ .label | lower }} {
-    padding: 2px 8px;
-    background-color: shade(#{{ $.theme.surface }}, 1.3);
-}
-
-#clock.{{ .label | lower }}:hover {
-    background-color: shade(#{{ $.theme.surface }}, 1.5);
-}
-{{- end }}
-
-#mpris {
-    margin-left: 5px;
-    margin-right: 16px;
-}
-
-#tray {
-    padding: 2px 6px;
-    margin-left: 9px;
-}
-
-#custom-power {
-    margin-right: 8px;
+#battery:hover,
+#power-profiles-daemon:hover {
+    background-color: rgba({{ .theme.text_rgb }}, 0.13);
 }
 
 /* Workspaces */
-#workspaces button {
-    color: rgba({{ .theme.text_rgb }}, 0.6);
-    min-width: 14px;
-    padding: 2px 8px;
-    font-weight: 700;
+/* Workspaces on screen on any monitor are wider; the focused one is also gold */
+#workspaces button.visible {
+    min-width: 34px;
 }
 
 #workspaces button.active {
-    background-color: rgba({{ .theme.accent_rgb }}, 0.35);
-    border-color: #{{ .theme.accent }};
-    box-shadow: 3px 3px 0 0 #{{ .theme.accent }};
-    color: #{{ .theme.text }};
+    background-color: #{{ .theme.accent }};
+    color: #{{ .theme.background }};
 }
 
 #workspaces button.visible:not(.active) {
-    background-color: rgba({{ .theme.accent_rgb }}, 0.14);
+    background-color: rgba({{ .theme.accent_rgb }}, 0.25);
     color: #{{ .theme.text }};
 }
 
 #workspaces button.urgent {
-    background-color: rgba({{ .theme.error_rgb }}, 0.45);
-    border-color: #{{ .theme.error }};
-    box-shadow: 3px 3px 0 0 #{{ .theme.error }};
-    color: #{{ .theme.text }};
+    background-color: rgba({{ .theme.error_rgb }}, 0.7);
 }
 
-/* Optically centred between the keycap faces and their ledges; either one alone looks off */
 #window {
-    color: #{{ .theme.text }};
-    margin: 6px 9px 7px 0;
-    padding: 0 6px;
+    margin: 0 10px 0 8px;
 }
 
-/* An empty title would otherwise leave a blank stretch inside the left box */
+/* The title text is a child label, which the * rule's 12px would otherwise reach first */
+#window label {
+    font-size: 13px;
+}
+
+/* An empty title would otherwise leave a blank stretch inside the left island */
 window#waybar.empty #window {
     margin: 0;
     padding: 0;
 }
 
-/* States */
-/* Switched-on toggles light up in slate so they don't compete with the gold workspace */
+/* Clocks */
+#clocks {
+    margin: 0 10px;
+}
+
+#clock {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0 8px;
+}
+{{- $world := list }}
+{{- range get . "world_clocks" | default list }}{{ $world = append $world (printf "#clock.%s" (.label | lower)) }}{{ end }}
+{{- if $world }}
+
+/* World clocks recede so the local time is the one the eye lands on */
+{{ join ",\n" $world }} {
+    color: rgba({{ .theme.text_rgb }}, 0.55);
+    font-weight: 500;
+}
+{{- end }}
+
+#clock:hover {
+    color: #{{ .theme.accent }};
+}
+
+/* States: switched-on toggles light up in slate so they don't compete with the gold workspace */
 #custom-focus.on,
-#idle_inhibitor.activated {
-    background-color: rgba({{ .theme.info_rgb }}, 0.35);
-    border-color: #{{ .theme.info }};
-    box-shadow: 3px 3px 0 0 #{{ .theme.info }};
+#idle_inhibitor.activated,
+#power-profiles-daemon.performance {
+    background-color: rgba({{ .theme.info_rgb }}, 0.45);
+}
+
+#power-profiles-daemon.power-saver {
+    background-color: rgba({{ .theme.success_rgb }}, 0.45);
+}
+
+#custom-power:hover {
+    background-color: rgba({{ .theme.error_rgb }}, 0.55);
 }
 
 #custom-bluetooth.off,
@@ -200,41 +294,18 @@ window#waybar.empty #window {
     color: #{{ .theme.error }};
 }
 
-#custom-power:hover {
-    background-color: rgba({{ .theme.error_rgb }}, 0.45);
-    border-color: #{{ .theme.error }};
-    box-shadow: 3px 3px 0 0 #{{ .theme.error }};
-}
-
-/* Third-party tray icons can't be Font Awesome; ask GTK for their monochrome variants */
-#tray {
-    -gtk-icon-style: symbolic;
-}
-
-#tray > widget {
-    padding: 0 4px;
-}
-
-#tray > .needs-attention {
-    background-color: rgba({{ .theme.error_rgb }}, 0.45);
-}
-
 /* Power menu popup */
 menu {
     background-color: #{{ .theme.surface }};
-    border: 1px solid rgba({{ .theme.text_rgb }}, 0.35);
-    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
     padding: 4px;
     color: #{{ .theme.text }};
 }
 
-/* The hover shadow must fit inside the item's margin; menu padding lies outside the clip */
 menuitem {
-    border: 1px solid transparent;
     border-radius: 6px;
-    margin: 1px 3px 3px 0;
-    padding: 3px 12px 3px 8px;
-    min-width: 0;
+    padding: 4px 12px 4px 8px;
     color: #{{ .theme.text }};
 }
 
@@ -246,44 +317,15 @@ menuitem label.icon {
 }
 
 menuitem:hover {
-    background-color: rgba({{ .theme.accent_rgb }}, 0.35);
-    border-color: #{{ .theme.accent }};
-    box-shadow: 3px 3px 0 0 #{{ .theme.accent }};
+    background-color: rgba({{ .theme.accent_rgb }}, 0.3);
 }
 
 menuitem.destructive:hover {
-    background-color: rgba({{ .theme.error_rgb }}, 0.45);
-    border-color: #{{ .theme.error }};
-    box-shadow: 3px 3px 0 0 #{{ .theme.error }};
-}
-
-menuitem:hover label.icon {
-    color: #{{ .theme.text }};
+    background-color: rgba({{ .theme.error_rgb }}, 0.4);
 }
 
 menu separator {
     background-color: rgba({{ .theme.text_rgb }}, 0.2);
     min-height: 1px;
     margin: 2px 6px 4px;
-}
-
-/* Power mode is a state, so its colour stays on */
-#power-profiles-daemon.performance {
-    background-color: rgba({{ .theme.info_rgb }}, 0.35);
-    border-color: #{{ .theme.info }};
-    box-shadow: 3px 3px 0 0 #{{ .theme.info }};
-}
-
-#power-profiles-daemon.power-saver {
-    background-color: rgba({{ .theme.success_rgb }}, 0.4);
-    border-color: #{{ .theme.success }};
-    box-shadow: 3px 3px 0 0 #{{ .theme.success }};
-}
-
-#power-profiles-daemon.performance:hover {
-    background-color: rgba({{ .theme.info_rgb }}, 0.55);
-}
-
-#power-profiles-daemon.power-saver:hover {
-    background-color: rgba({{ .theme.success_rgb }}, 0.6);
 }
