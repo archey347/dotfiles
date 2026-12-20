@@ -1,5 +1,11 @@
 packages:
   fedora:
+    base:
+      dnf:
+        - "git"
+        # Fedora splits smartcard support out of gnupg2; without it the YubiKey's SSH key is invisible
+        - "gnupg2-scdaemon"
+        - "pinentry-gnome3"
     fonts:
       coprs:
         - "peterwu/iosevka"
