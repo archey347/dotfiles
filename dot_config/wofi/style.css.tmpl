@@ -29,7 +29,7 @@ window {
 #input:focus {
   margin: 8px 8px 4px 8px;
   border: none;
-  border-radius: 8px;
+  border-radius: 999px;
   padding: 10px 16px;
   color: #{{ .theme.text }};
   background-color: rgba({{ .theme.text_rgb }}, 0.07);
@@ -58,12 +58,12 @@ scrollbar {
   font-size: 15px;
 }
 
-/* The field and rows sit 8px inside the card, so their corners are its 16px minus that inset */
+/* Rows highlight as pills, like every standalone control */
 #entry {
   padding: 6px 8px;
   margin: 0px 0px 4px 0px;
   border: none;
-  border-radius: 8px;
+  border-radius: 999px;
   background-color: transparent;
   outline: none;
 }
