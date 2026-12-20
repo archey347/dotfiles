@@ -487,3 +487,12 @@ hl.layer_rule({
     blur  = true,
     ignore_alpha = 0.1,
 })
+{{- if get . "liquid_glass" }}
+
+hl.layer_rule({
+    name  = "mako",
+    match = { namespace = "notifications" },
+    blur  = true,
+    ignore_alpha = 0,
+})
+{{- end }}

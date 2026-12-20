@@ -13,6 +13,7 @@ configure-chezmoi-git.sh
 {{- if not (get . "liquid_glass") }}
 .config/waybar/glass-*.css
 .config/wofi/glass-*.css
+.config/mako/glass-*
 .config/hypr/glass.sh
 {{- end }}
 {{- if not .is_hyprland }}

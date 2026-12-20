@@ -14,6 +14,10 @@ markup=1
 actions=1
 format=<b>%s</b>\n<span fgalpha='70%%'>%b</span>
 progress-color=over #{{ .theme.accent }}5c
+{{- if get . "liquid_glass" }}
+# A link to glass-on or glass-off, swapped by hypr/glass.sh; later settings override earlier ones
+include=~/.config/mako/glass
+{{- end }}
 
 # Layout
 max-visible=4

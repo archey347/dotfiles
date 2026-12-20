@@ -44,8 +44,10 @@ focused, so the accent is only ever "where you are". Spacing sits on a 4px grid.
 With `liquid_glass = true` in `[data]`, the bar's islands and the launcher sit at 75% opacity
 over a stronger Hyprland blur, with a light rim on the top edge and half as much on the sides.
 Window borders get the same lighting: a gradient from brighter at the top to fainter below.
-The rules live in each app's `glass-on.css`; `~/.config/hypr/glass.sh` points `glass.css` at it,
-or at the empty `glass-off.css` while the power profile is power-saver, and turns blur off to match.
+Notifications get the same translucency and blur, but no rim, which mako can't draw.
+The rules live in each app's `glass-on.css` (mako: `glass-on`); `~/.config/hypr/glass.sh` points
+`glass.css` (mako: `glass`) at it, or at the empty `glass-off` file while the power profile is
+power-saver, and turns blur off to match.
 
 Each token has a matching `*_rgb` triple for the same colour.
 
