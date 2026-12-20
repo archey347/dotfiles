@@ -1,0 +1,8 @@
+[SddmGreeterTheme]
+Name=Dotfiles
+Description=Login screen in the chezmoi [data.theme] palette
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

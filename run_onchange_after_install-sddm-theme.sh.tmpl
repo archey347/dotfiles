@@ -1,0 +1,45 @@
+{{ if .is_hyprland -}}
+#!/usr/bin/env bash
+# qml: {{ include ".sddm-theme/Main.qml" | sha256sum }}
+# metadata: {{ include ".sddm-theme/metadata.desktop" | sha256sum }}
+# The greeter runs as the sddm user and cannot read $HOME, so the theme is copied out.
+set -euo pipefail
+
+src={{ joinPath .chezmoi.sourceDir ".sddm-theme" | quote }}
+dest=/usr/share/sddm/themes/dotfiles
+
+sudo install -Dm644 "$src/Main.qml" "$dest/Main.qml"
+sudo install -Dm644 "$src/metadata.desktop" "$dest/metadata.desktop"
+sudo tee "$dest/theme.conf" >/dev/null <<'CONF'
+[General]
+background="#{{ .theme.background }}"
+surface="#{{ .theme.surface }}"
+accent="#{{ .theme.accent }}"
+text="#{{ .theme.text }}"
+error="#{{ .theme.error }}"
+font="Montserrat SemiBold"
+CONF
+
+sudo install -d /etc/sddm.conf.d
+printf '[Theme]\nCurrent=dotfiles\nCursorTheme=Adwaita\nCursorSize=24\n' | sudo tee /etc/sddm.conf.d/theme.conf >/dev/null
+
+# Fedora's default greeter compositor, Weston, never draws the pointer.
+sudo tee /etc/sddm/hyprland-greeter.lua >/dev/null <<'LUA'
+hl.config({
+    misc = {
+        force_default_wallpaper = 0,
+        disable_hyprland_logo   = true,
+    },
+    input = {
+        kb_layout = {{ .kb_layout | default "us" | quote }},
+    },
+})
+{{- if hasKey . "kb_devices" }}
+{{- range $name, $layout := .kb_devices }}
+hl.device({ name = {{ $name | quote }}, kb_layout = {{ $layout | quote }} })
+{{- end }}
+{{- end }}
+LUA
+printf '[General]\nDisplayServer=wayland\n\n[Wayland]\nCompositorCommand=start-hyprland -- --config /etc/sddm/hyprland-greeter.lua\n' \
+    | sudo tee /etc/sddm.conf.d/wayland.conf >/dev/null
+{{ end -}}

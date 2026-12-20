@@ -1,0 +1,10 @@
+{{ if .is_hyprland -}}
+#!/usr/bin/env bash
+# LightDM starts Wayland sessions before they are active, so Hyprland never gets input devices.
+set -euo pipefail
+
+if [ "$(readlink -f /etc/systemd/system/display-manager.service)" != /usr/lib/systemd/system/sddm.service ]; then
+    sudo systemctl enable --force sddm.service
+    echo "SDDM is now the display manager; it takes over at the next boot." >&2
+fi
+{{ end -}}
