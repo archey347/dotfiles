@@ -24,6 +24,11 @@ local menu        = "wofi --show drun"
 ---- AUTOSTART ----
 -------------------
 
+{{- if get . "liquid_glass" }}
+-- Every config load resets blur to on, so put power-saver's choice back
+hl.exec_cmd("~/.config/hypr/glass.sh")
+
+{{ end -}}
 hl.on("hyprland.start", function()
     -- GNOME/KDE session scripts import these into systemd --user automatically;
     -- Hyprland doesn't. Without this, ConditionEnvironment=XDG_SESSION_CLASS=user
@@ -34,6 +39,10 @@ hl.on("hyprland.start", function()
     -- Only at start: running it per reload would leave a second monitor-setup.sh
     -- (and its event-socket watcher) running per reload.
     hl.exec_cmd("~/.config/hypr/monitor-setup.sh")
+{{- if get . "liquid_glass" }}
+    -- Drops the bar and launcher's glass while the power profile is power-saver
+    hl.exec_cmd("~/.config/hypr/glass.sh --watch")
+{{- end }}
     -- Idle handling lives in hypridle.conf (lock, then DPMS off). Replaces swayidle,
     -- which had no DPMS timeout — panels stayed lit indefinitely behind the lock.
     hl.exec_cmd("hypridle")
@@ -115,8 +124,14 @@ hl.config({
 
         -- Translucent white reads as a faint edge over any window background
         col = {
+{{- if get . "liquid_glass" }}
+            -- Lit from above like the bar's glass rim: angle 90 runs top to bottom
+            active_border   = { colors = { "rgba(ffffff40)", "rgba(ffffff14)" }, angle = 90 },
+            inactive_border = { colors = { "rgba(ffffff26)", "rgba(ffffff0a)" }, angle = 90 },
+{{- else }}
             active_border   = "rgba(ffffff1a)",
             inactive_border = "rgba(ffffff0f)",
+{{- end }}
         },
 
         resize_on_border = true,
@@ -139,8 +154,14 @@ hl.config({
 
         blur = {
             enabled  = true,
+{{- if get . "liquid_glass" }}
+            -- Light frosting on the bar and launcher's glass; windows are opaque
+            size     = 4,
+            passes   = 2,
+{{- else }}
             size     = 2,
             passes   = 1,
+{{- end }}
             vibrancy = 0.1696,
         },
     },

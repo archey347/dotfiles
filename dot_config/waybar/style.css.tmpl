@@ -1,3 +1,9 @@
+{{ if get . "liquid_glass" -}}
+/* A link to glass-on.css or glass-off.css, swapped by hypr/glass.sh; @import must come first, so
+   its rules outrank these by specificity instead */
+@import url("glass.css");
+
+{{ end -}}
 /* Islands and pills borrow the windows' materials: opaque surfaces, faint white hairlines, no shadows */
 * {
     font-family: 'Montserrat', 'Font Awesome 6 Free Solid', 'Font Awesome 6 Free', 'Font Awesome 6 Brands', sans-serif;

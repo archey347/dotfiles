@@ -1,0 +1,7 @@
+{{ if and .is_hyprland (get . "liquid_glass") -}}
+#!/usr/bin/env bash
+# waybar: {{ include "dot_config/waybar/glass-on.css.tmpl" | sha256sum }}
+# wofi: {{ include "dot_config/wofi/glass-on.css.tmpl" | sha256sum }}
+# style.css imports glass.css, which only the script creates; also reloads waybar for new glass rules.
+exec ~/.config/hypr/glass.sh --reload
+{{ end -}}

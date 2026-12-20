@@ -10,6 +10,11 @@ tools
 {{- if .is_work_machine }}
 configure-chezmoi-git.sh
 {{- end }}
+{{- if not (get . "liquid_glass") }}
+.config/waybar/glass-*.css
+.config/wofi/glass-*.css
+.config/hypr/glass.sh
+{{- end }}
 {{- if not .is_hyprland }}
 .config/hypr
 .config/hyprpolkitagent

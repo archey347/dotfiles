@@ -39,6 +39,14 @@ standalone ones are pills. Inside a button group only the outer ends are rounded
 corners nest: an inner radius is the outer radius minus the inset. Fields stay neutral when
 focused, so the accent is only ever "where you are". Spacing sits on a 4px grid.
 
+### Liquid glass
+
+With `liquid_glass = true` in `[data]`, the bar's islands (80% opaque) and the launcher (65%) sit
+over a stronger Hyprland blur, with a light rim on the top edge and half as much on the sides.
+Window borders get the same lighting: a gradient from brighter at the top to fainter below.
+The rules live in each app's `glass-on.css`; `~/.config/hypr/glass.sh` points `glass.css` at it,
+or at the empty `glass-off.css` while the power profile is power-saver, and turns blur off to match.
+
 Each token has a matching `*_rgb` triple for the same colour.
 
 ---

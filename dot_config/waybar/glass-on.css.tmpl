@@ -1,0 +1,10 @@
+/* Frosted glass: Hyprland blurs the bar's layer behind these. The rim catches light on the top
+   edge, and half as much on the sides; more specific than style.css's island rule so it wins */
+window#waybar .modules-left,
+window#waybar .modules-center,
+window#waybar .modules-right {
+    background-color: alpha(#{{ .theme.background }}, 0.8);
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.2),
+                inset 1px 0 rgba(255, 255, 255, 0.1),
+                inset -1px 0 rgba(255, 255, 255, 0.1);
+}
