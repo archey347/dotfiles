@@ -48,7 +48,9 @@ With `liquid_glass = true` in `[data]`, the bar's capsules and the launcher sit 
 over a stronger Hyprland blur, with a light rim on the top edge and half as much on the sides.
 Window borders get the same lighting: a gradient from brighter at the top to fainter below.
 Notifications get the same translucency and blur, but no rim, which mako can't draw.
-The rules live in each app's `glass-on.css` (mako: `glass-on`); `~/.config/hypr/glass.sh` points
+The password prompts (GPG PIN, keyring unlock, polkit) get the same glass, without the red border
+they used to have.
+The rules live in each app's `glass-on.css` (mako: `glass-on`, polkit: `hypr/hyprtoolkit-glass-on.conf`); `~/.config/hypr/glass.sh` points
 `glass.css` (mako: `glass`) at it, or at the empty `glass-off` file while the power profile is
 power-saver, and turns blur off to match. Glass changes only materials, never layout, so
 power-saver keeps the same shapes.

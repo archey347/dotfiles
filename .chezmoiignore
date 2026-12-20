@@ -14,7 +14,9 @@ configure-chezmoi-git.sh
 .config/waybar/glass-*.css
 .config/wofi/glass-*.css
 .config/mako/glass-*
+.local/share/themes/Prompter/gtk-3.0/glass-*.css
 .config/hypr/glass.sh
+.config/hypr/hyprtoolkit-glass-*.conf
 {{- end }}
 {{- if not .is_hyprland }}
 .config/hypr

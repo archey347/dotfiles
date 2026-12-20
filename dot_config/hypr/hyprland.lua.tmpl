@@ -408,10 +408,16 @@ hl.window_rule({
     center = true,
     dim_around = true,
     pin   = true,
-    -- The global border is a faint white edge; a password prompt should stand out
-    border_size  = 3,
-    border_color = "rgb({{ .theme.error }})",
 })
+{{- if get . "liquid_glass" }}
+
+-- Frosted like the launcher; hyprtoolkit-glass.conf supplies the translucent fill
+hl.window_rule({
+    name  = "hyprtoolkit-glass",
+    match = { class = "^(hyprpolkitagent|hyprland-(dialog|run|welcome|update-screen|donate-screen))$" },
+    no_blur = false,
+})
+{{- end }}
 
 -- gcr-prompter asks for the GPG PIN and the keyring password
 hl.window_rule({
@@ -422,8 +428,10 @@ hl.window_rule({
     center = true,
     dim_around = true,
     pin   = true,
-    border_size  = 3,
-    border_color = "rgb({{ .theme.error }})",
+{{- if get . "liquid_glass" }}
+    -- Frosted like the launcher; the Prompter GTK theme supplies the translucent fill
+    no_blur = false,
+{{- end }}
 })
 
 hl.window_rule({

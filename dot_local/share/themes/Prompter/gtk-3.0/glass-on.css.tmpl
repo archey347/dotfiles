@@ -1,0 +1,7 @@
+/* Frosted like the launcher; more specific than gtk.css's bare window rule, so it wins */
+window.background, dialog.background {
+    background-color: alpha(#{{ template "popover" . }}, 0.7);
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.2),
+                inset 1px 0 rgba(255, 255, 255, 0.1),
+                inset -1px 0 rgba(255, 255, 255, 0.1);
+}

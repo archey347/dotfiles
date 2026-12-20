@@ -18,3 +18,8 @@ h2_size         = 17
 h3_size         = 14
 font_size       = 13
 small_font_size = 12
+{{- if get . "liquid_glass" }}
+
+# Symlinked by glass.sh to hyprtoolkit-glass-on.conf, or -off in power-saver mode
+source = {{ .chezmoi.homeDir }}/.config/hypr/hyprtoolkit-glass.conf
+{{- end }}

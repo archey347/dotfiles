@@ -1,5 +1,9 @@
 /* Matches the hyprtoolkit palette in hypr/hyprtoolkit.conf, so PIN and polkit prompts look alike */
 @import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+{{- if get . "liquid_glass" }}
+/* Symlinked by hypr/glass.sh to glass-on.css, or glass-off.css in power-saver mode */
+@import url("glass.css");
+{{- end }}
 
 * {
     font-family: Montserrat;
