@@ -18,9 +18,11 @@ packages:
     hyprland:
       coprs:
         - "nett00n/hyprland"
+        - "scottames/ghostty"
       dnf:
         - "blueman"
         - "dolphin"
+        - "ghostty"
         - "grim"
         - "hypridle"
         - "hyprland"
