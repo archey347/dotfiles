@@ -41,7 +41,7 @@ focused, so the accent is only ever "where you are". Spacing sits on a 4px grid.
 
 ### Liquid glass
 
-With `liquid_glass = true` in `[data]`, the bar's islands (80% opaque) and the launcher (65%) sit
+With `liquid_glass = true` in `[data]`, the bar's islands and the launcher sit at 75% opacity
 over a stronger Hyprland blur, with a light rim on the top edge and half as much on the sides.
 Window borders get the same lighting: a gradient from brighter at the top to fainter below.
 The rules live in each app's `glass-on.css`; `~/.config/hypr/glass.sh` points `glass.css` at it,
