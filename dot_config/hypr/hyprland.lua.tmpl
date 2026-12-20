@@ -485,6 +485,8 @@ hl.layer_rule({
     name  = "waybar",
     match = { namespace = "waybar" },
     blur  = true,
+    -- The power menu and tooltips are the bar's popups
+    blur_popups  = true,
     ignore_alpha = 0.1,
 })
 {{- if get . "liquid_glass" }}
