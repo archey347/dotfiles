@@ -13,8 +13,8 @@ window#waybar {
 }
 
 tooltip {
-    background-color: #{{ .theme.surface }};
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    background-color: #{{ template "popover" . }};
+    border: none;
     border-radius: 8px;
 }
 
@@ -29,13 +29,12 @@ button {
     box-shadow: none;
 }
 
-/* Opaque so the wallpaper can't tint them a different material from the windows; the radius is
-   half the bar height, so the ends are fully round */
+/* The radius is half the bar height, so the ends are fully round */
 .modules-left,
 .modules-center,
 .modules-right {
     background-color: #{{ .theme.background }};
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.10);
     border-radius: 17px;
     padding: 0 2px;
 }
@@ -296,8 +295,8 @@ window#waybar.empty #window {
 
 /* Power menu popup */
 menu {
-    background-color: #{{ .theme.surface }};
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    background-color: #{{ template "popover" . }};
+    border: none;
     border-radius: 10px;
     padding: 4px;
     color: #{{ .theme.text }};

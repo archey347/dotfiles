@@ -52,14 +52,14 @@ background {
     color = rgba(000000ff)
 }
 
-# Styled like the wofi search field (see THEMES.md): inputs stay flat.
+# A pill in the bar's island material, so it reads as part of the same desktop over any photo
 input-field {
     monitor = $PRIMARY
-    size = 280, 55
-    rounding = 8
+    size = 280, 56
+    rounding = -1
     outline_thickness = 1
-    outer_color = rgba({{ .theme.text_rgb }}, 0.3)
-    inner_color = rgb({{ .theme.surface }})
+    outer_color = rgba(255, 255, 255, 0.10)
+    inner_color = rgb({{ .theme.background }})
     font_color = rgb({{ .theme.text }})
     font_family = Montserrat SemiBold
     check_color = rgb({{ .theme.accent }})

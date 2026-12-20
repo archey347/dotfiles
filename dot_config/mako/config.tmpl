@@ -1,13 +1,12 @@
-# Appearance — flat card; hangs from the bar, right edge flush with the power key
+# Appearance — a flat card in the bar's materials, floating 12px clear of the bar and screen edge
 font=Montserrat SemiBold 11
-background-color=#{{ .theme.surface }}
+background-color=#{{ template "popover" . }}
 text-color=#{{ .theme.text }}
-border-color=#{{ .theme.text }}55
-border-size=1
+border-size=0
 border-radius=8
-padding=14
-margin=4,8,6,8
-outer-margin=0,3,0,0
+padding=16
+margin=8
+outer-margin=4
 width=360
 max-icon-size=48
 icons=1
@@ -32,9 +31,7 @@ group-by=app-name
 include=~/.config/mako/local
 
 {{ end -}}
-[urgency=low]
-border-color=#{{ .theme.text }}30
-
 [urgency=critical]
+border-size=1
 border-color=#{{ .theme.error }}
 default-timeout=0

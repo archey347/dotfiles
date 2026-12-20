@@ -9,6 +9,12 @@ Rectangle {
 
     property string fontFamily: config.font || "Montserrat SemiBold"
     property int sessionIndex: sessionModel.lastIndex
+    property color textColor: config.text
+
+    // The bar's fill-only controls: the text colour at low alpha over the background
+    function tint(alpha) {
+        return Qt.rgba(textColor.r, textColor.g, textColor.b, alpha)
+    }
 
     function doLogin() {
         message.text = ""
@@ -103,7 +109,7 @@ Rectangle {
             }
         }
         Key { text: "Restart"; visible: sddm.canReboot; onClicked: sddm.reboot() }
-        Key { text: "Shut down"; visible: sddm.canPowerOff; hoverColor: config.error; onClicked: sddm.powerOff() }
+        Key { text: "Shut down"; visible: sddm.canPowerOff; hoverColor: Qt.alpha(config.error, 0.55); onClicked: sddm.powerOff() }
     }
 
     component Field: TextField {
@@ -111,20 +117,21 @@ Rectangle {
         height: 55
         horizontalAlignment: TextInput.AlignHCenter
         color: config.text
-        placeholderTextColor: Qt.rgba(1, 1, 1, 0.4)
+        placeholderTextColor: root.tint(0.4)
         font.family: root.fontFamily
         font.pixelSize: 16
+        // Fields stay neutral like the launcher's search: gold is reserved for "where you are"
         background: Rectangle {
-            radius: 8
-            color: config.surface
+            radius: height / 2
+            color: root.tint(0.07)
             border.width: 1
-            border.color: parent.activeFocus ? config.accent : Qt.rgba(1, 1, 1, 0.15)
+            border.color: parent.activeFocus ? Qt.rgba(1, 1, 1, 0.35) : "transparent"
         }
     }
 
     component Key: AbstractButton {
         id: key
-        property color hoverColor: config.accent
+        property color hoverColor: root.tint(0.13)
         padding: 10
         leftPadding: 16
         rightPadding: 16
@@ -133,11 +140,11 @@ Rectangle {
         contentItem: Text {
             text: key.text
             font: key.font
-            color: key.hovered ? config.background : config.text
+            color: config.text
         }
         background: Rectangle {
-            radius: 8
-            color: key.hovered ? key.hoverColor : config.surface
+            radius: height / 2
+            color: key.hovered ? key.hoverColor : root.tint(0.07)
         }
     }
 }

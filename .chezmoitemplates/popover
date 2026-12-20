@@ -1,0 +1,5 @@
+{{- /* Pop-overs sit one shade above the desktop: the background mixed 8% toward white, as hex */ -}}
+{{- range splitList "," .theme.background_rgb -}}
+{{- $c := atoi (trim .) -}}
+{{- printf "%02x" (round (addf $c (mulf (subf 255 $c) 0.08)) 0 | int) -}}
+{{- end -}}

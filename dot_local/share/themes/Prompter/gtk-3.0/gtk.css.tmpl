@@ -9,39 +9,39 @@
 }
 
 window, .background, dialog {
-    background-color: #{{ .theme.background }};
+    background-color: #{{ template "popover" . }};
     color: #{{ .theme.text }};
 }
 
 label { color: #{{ .theme.text }}; }
 
+/* The bar's fill-only controls; the focused field stays neutral, like the launcher's search */
 entry {
-    background: #{{ .theme.surface }};
+    background: alpha(#{{ .theme.text }}, 0.07);
     color: #{{ .theme.text }};
-    caret-color: #{{ .theme.accent }};
-    border: 1px solid #{{ .theme.surface_hover }};
-    border-radius: 6px;
+    caret-color: #{{ .theme.text }};
+    border: 1px solid transparent;
+    border-radius: 999px;
     box-shadow: none;
-    padding: 6px 10px;
+    padding: 6px 16px;
     min-height: 28px;
 }
-entry:focus { border-color: #{{ .theme.accent }}; outline-color: alpha(#{{ .theme.accent }}, 0.5); }
+entry:focus { border-color: rgba(255, 255, 255, 0.35); outline: none; }
 
 button {
-    background: #{{ .theme.surface }};
+    background: alpha(#{{ .theme.text }}, 0.07);
     background-image: none;
     color: #{{ .theme.text }};
-    border: 1px solid #{{ .theme.surface_hover }};
-    border-radius: 6px;
+    border: none;
+    border-radius: 999px;
     box-shadow: none;
     padding: 6px 16px;
     min-height: 24px;
 }
-button:hover { background: #{{ .theme.surface_hover }}; }
+button:hover { background: alpha(#{{ .theme.text }}, 0.13); }
 button.default, button.suggested-action {
     background: #{{ .theme.accent }};
     color: #{{ .theme.background }};
-    border-color: #{{ .theme.accent }};
 }
 button.default label, button.suggested-action label { color: #{{ .theme.background }}; }
 

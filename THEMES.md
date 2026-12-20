@@ -20,21 +20,24 @@ Alpha is applied per-surface at the call site in the templates.
 
 | Token             | Used for                                                                   |
 | ----------------- | -------------------------------------------------------------------------- |
-| `background`      | Bar, launcher card, ghostty background                                     |
-| `surface`         | Bar keycaps, notifications, tooltips, launcher search field                |
-| `surface_hover`   | Hovered keycaps and launcher rows                                          |
+| `background`      | The desktop layer: bar islands, ghostty, lock-screen field, login screen   |
+| `surface`         | Login screen's theme.conf only; pop-overs use a shade derived from `background` |
+| `surface_hover`   | Input fields in the polkit prompt                                          |
 | `accent`          | "Where you are": active workspace, launcher selection — one per surface |
-| `accent_strong`   | Resting keycap ledge (the solid right/bottom shadow)                       |
-| `text`            | Text, plus hairline borders and hover ledges at reduced alpha              |
-| `error`           | Power key hover, performance power mode, critical notifications, live mic  |
+| `accent_strong`   | hyprtoolkit's secondary accent (polkit prompt)                             |
+| `text`            | Text, plus the low-alpha fills that make buttons, fields and hover states  |
+| `error`           | Power key hover, critical notifications, live mic, failed unlock           |
 | `success`         | Power-saver power mode                                                     |
-| `info`            | Switched-on toggles (idle inhibitor, focus mode)                           |
+| `info`            | Switched-on toggles (idle inhibitor, focus mode, performance mode)         |
 
-The styling is neo-brutalist in the PostHog vein: rounded corners, 1px borders, and a
-solid 3px ledge on the right and bottom of anything you can press. Containers, windows
-and notifications stay flat. Windows get a faint 1px outline, and the floating bar is
-rounded like the windows. Pick an `accent_strong` that contrasts with `surface` so
-resting keys read as raised.
+The styling follows the bar: opaque surfaces, a faint white 1px hairline (10%, 6% on unfocused windows) on containers, and
+no shadows or ledges. Buttons never have borders. Anything that pops over the desktop (launcher, notifications,
+tooltips, menus, prompts) sits one shade lighter: `.chezmoitemplates/popover` mixes
+`background` 8% toward white, so it follows whatever background a theme sets. That shade
+is what separates a pop-over, so pop-overs have no hairline; only warnings get an edge. Controls are fill-only, the text colour at 7% (13% on hover), and
+standalone ones are pills. Inside a button group only the outer ends are rounded, and inner
+corners nest: an inner radius is the outer radius minus the inset. Fields stay neutral when
+focused, so the accent is only ever "where you are". Spacing sits on a 4px grid.
 
 Each token has a matching `*_rgb` triple for the same colour.
 
