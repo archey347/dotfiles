@@ -1,0 +1,50 @@
+/* Matches the hyprtoolkit palette in hypr/hyprtoolkit.conf, so PIN and polkit prompts look alike */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+
+* {
+    font-family: Montserrat;
+    font-size: 13px;
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+}
+
+window, .background, dialog {
+    background-color: #{{ .theme.background }};
+    color: #{{ .theme.text }};
+}
+
+label { color: #{{ .theme.text }}; }
+
+entry {
+    background: #{{ .theme.surface }};
+    color: #{{ .theme.text }};
+    caret-color: #{{ .theme.accent }};
+    border: 1px solid #{{ .theme.surface_hover }};
+    border-radius: 6px;
+    box-shadow: none;
+    padding: 6px 10px;
+    min-height: 28px;
+}
+entry:focus { border-color: #{{ .theme.accent }}; outline-color: alpha(#{{ .theme.accent }}, 0.5); }
+
+button {
+    background: #{{ .theme.surface }};
+    background-image: none;
+    color: #{{ .theme.text }};
+    border: 1px solid #{{ .theme.surface_hover }};
+    border-radius: 6px;
+    box-shadow: none;
+    padding: 6px 16px;
+    min-height: 24px;
+}
+button:hover { background: #{{ .theme.surface_hover }}; }
+button.default, button.suggested-action {
+    background: #{{ .theme.accent }};
+    color: #{{ .theme.background }};
+    border-color: #{{ .theme.accent }};
+}
+button.default label, button.suggested-action label { color: #{{ .theme.background }}; }
+
+window > box, dialog > box { padding: 20px 24px; }
+.dialog-action-area, .dialog-action-box { margin-top: 12px; }
+.dialog-action-area button, .dialog-action-box button { min-width: 72px; }

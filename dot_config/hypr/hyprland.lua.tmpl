@@ -36,10 +36,10 @@ hl.on("hyprland.start", function()
     -- Idle handling lives in hypridle.conf (lock, then DPMS off). Replaces swayidle,
     -- which had no DPMS timeout — panels stayed lit indefinitely behind the lock.
     hl.exec_cmd("hypridle")
-    -- Polkit authentication agent. Hyprland does not process XDG autostart entries,
-    -- and lxpolkit.desktop is OnlyShowIn=LXDE anyway, so it has to be started here —
-    -- without it, GUI privilege prompts (blueman, virt-manager) fail silently.
-    hl.exec_cmd("lxpolkit")
+    -- Without a polkit agent, GUI privilege prompts (blueman, virt-manager) fail silently.
+    -- hyprpolkitagent shows fingerprint and password in one window; lxpolkit stacked a
+    -- separate fingerprint dialog over a user picker.
+    hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
     hl.exec_cmd("waybar")
     hl.exec_cmd("mako")
     hl.exec_cmd("blueman-applet")
@@ -376,6 +376,32 @@ hl.window_rule({
     float = true,
     tag   = "+keep-float",
     center = true,
+})
+
+hl.window_rule({
+    name  = "polkit",
+    match = { class = "^(hyprpolkitagent)$" },
+    float = true,
+    tag   = "+keep-float",
+    center = true,
+    dim_around = true,
+    pin   = true,
+    -- The global border is a faint white edge; a password prompt should stand out
+    border_size  = 3,
+    border_color = "rgb({{ .theme.error }})",
+})
+
+-- gcr-prompter asks for the GPG PIN and the keyring password
+hl.window_rule({
+    name  = "pinentry",
+    match = { class = "^(gcr-prompter)$" },
+    float = true,
+    tag   = "+keep-float",
+    center = true,
+    dim_around = true,
+    pin   = true,
+    border_size  = 3,
+    border_color = "rgb({{ .theme.error }})",
 })
 
 hl.window_rule({

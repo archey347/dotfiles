@@ -1,0 +1,4 @@
+# Shadows the system file so only the keyring/PIN prompter picks up the Prompter theme
+[D-BUS Service]
+Name=org.gnome.keyring.SystemPrompter
+Exec=/usr/bin/env GTK_THEME=Prompter /usr/libexec/gcr-prompter

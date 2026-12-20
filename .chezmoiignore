@@ -12,6 +12,9 @@ configure-chezmoi-git.sh
 {{- end }}
 {{- if not .is_hyprland }}
 .config/hypr
+.config/hyprpolkitagent
+.local/share/dbus-1
+.local/share/themes/Prompter
 .config/waybar
 .config/wofi
 .config/swaylock
