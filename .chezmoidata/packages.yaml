@@ -33,6 +33,8 @@ packages:
         - "socat"
         - "swaylock"
         - "system-config-printer"
+        # Serves the power-profiles API that Waybar's power-profiles-daemon module talks to
+        - "tuned-ppd"
         - "waybar"
         - "wl-clipboard"
         - "wofi"
