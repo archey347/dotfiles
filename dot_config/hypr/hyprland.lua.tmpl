@@ -7,7 +7,8 @@
 
 -- Layout is applied dynamically by monitor-setup.sh (work vs. home auto-detection).
 -- This fallback catches any monitor not explicitly handled by that script.
-hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+-- Reserves the bar's space itself, so windows stay put while waybar restarts
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1, reserved = { top = {{ add .bar.height .bar.margin_top }} } })
 
 
 ---------------------

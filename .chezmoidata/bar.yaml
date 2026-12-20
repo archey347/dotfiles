@@ -1,0 +1,5 @@
+# Waybar's size; Hyprland reserves height + margin_top on every monitor so windows
+# keep their place while the bar restarts
+bar:
+  height: 34
+  margin_top: 4

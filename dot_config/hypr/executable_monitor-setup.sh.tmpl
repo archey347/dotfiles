@@ -32,7 +32,8 @@ apply_monitor_rule() {
     if [[ "${f[1]}" == disable ]]; then
         spec+=", disabled = true"
     else
-        spec+=", mode = \"${f[1]}\", position = \"${f[2]}\", scale = ${f[3]}"
+        # The bar's space, as in hyprland.lua's fallback rule
+        spec+=", mode = \"${f[1]}\", position = \"${f[2]}\", scale = ${f[3]}, reserved = { top = {{ add .bar.height .bar.margin_top }} }"
         local k
         for (( k = 4; k + 1 < ${#f[@]}; k += 2 )); do
             spec+=", ${f[k]} = ${f[k+1]}"
