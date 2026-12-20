@@ -1,5 +1,8 @@
 [Unit]
 Description=Write launcher entries for Firefox profiles
+# Creating a profile rewrites the store several times in a second, which
+# tripped the default start limit and left the path unit dead.
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot

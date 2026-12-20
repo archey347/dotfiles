@@ -8,7 +8,7 @@ Profiles made with Firefox's profile manager live in a per-group SQLite store,
 not in profiles.ini, which only names the group's default profile — so the store
 is the source of truth whenever there is one.
 """
-import configparser, os, re, sqlite3, sys
+import configparser, json, os, re, sqlite3, sys
 from pathlib import Path
 
 APPS = Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local/share')) / 'applications'
@@ -47,6 +47,16 @@ def profiles(root):
     return found
 
 
+def is_legacy_stub(path):
+    """First run makes an extra, never-opened "default" profile for pre-67
+    Firefox alongside the real "default-release" one."""
+    try:
+        times = json.loads((path / 'times.json').read_text())
+    except (OSError, ValueError):
+        return False
+    return times.get('source') == 'legacy' and times.get('firstUse') is None
+
+
 def exec_arg(s):
     return '"' + re.sub(r'(["`$\\])', r'\\\1', s) + '"'
 
@@ -54,7 +64,7 @@ def exec_arg(s):
 def entry(name, path, primary=False):
     return f"""[Desktop Entry]
 Type=Application
-Name={'Firefox' if primary else f'Firefox ({name})'}
+Name={'Firefox' if primary else f'Firefox - {name}'}
 Comment=Firefox profile: {name}
 Exec=firefox --profile {exec_arg(str(path))} %u
 Icon=firefox
@@ -90,7 +100,7 @@ def rank_primary_first():
 
 def main():
     root = next((r for r in ROOTS if (r / 'profiles.ini').exists()), None)
-    found = profiles(root) if root else []
+    found = [p for p in profiles(root) if not is_legacy_stub(p[1])] if root else []
     if sys.argv[1:] == ['--primary']:
         if not found:
             sys.exit(1)
