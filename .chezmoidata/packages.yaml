@@ -33,7 +33,6 @@ packages:
         - "ImageMagick"
         - "libdnf5-plugin-actions"
         - "jq"
-        - "mako"
         - "network-manager-applet"
         - "pavucontrol"
         - "sddm"
@@ -41,6 +40,7 @@ packages:
         - "slurp"
         - "socat"
         - "swaylock"
+        - "SwayNotificationCenter"
         - "system-config-printer"
         # Serves the power-profiles API that Waybar's power-profiles-daemon module talks to
         - "tuned-ppd"

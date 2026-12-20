@@ -1,0 +1,5 @@
+/* swaync loads its own defaults first; imports only, so glass overrides ours */
+@import url("base.css");
+{{- if get . "liquid_glass" }}
+@import url("glass.css");
+{{- end }}

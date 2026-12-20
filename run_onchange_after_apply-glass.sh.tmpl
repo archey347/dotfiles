@@ -2,9 +2,9 @@
 #!/usr/bin/env bash
 # waybar: {{ include "dot_config/waybar/glass-on.css.tmpl" | sha256sum }}
 # wofi: {{ include "dot_config/wofi/glass-on.css.tmpl" | sha256sum }}
-# mako: {{ include "dot_config/mako/glass-on.tmpl" | sha256sum }}
+# swaync: {{ include "dot_config/swaync/glass-on.css.tmpl" | sha256sum }}
 # hyprtoolkit: {{ include "dot_config/hypr/hyprtoolkit-glass-on.conf.tmpl" | sha256sum }}
 # prompter: {{ include "dot_local/share/themes/Prompter/gtk-3.0/glass-on.css.tmpl" | sha256sum }}
-# The styles include glass.css (mako: glass), which only the script creates; also reloads them for new glass rules.
+# The styles include glass.css, which only the script creates; also reloads them for new glass rules.
 exec ~/.config/hypr/glass.sh --reload
 {{ end -}}

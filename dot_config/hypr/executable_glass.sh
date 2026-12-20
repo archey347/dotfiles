@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Liquid glass on the bar, launcher, notifications and password prompts, dropped in power-saver mode: blur is their GPU cost.
 # glass.sh applies the mode for the current power profile; --watch then follows changes, and
-# --reload restyles waybar and mako even when the mode is unchanged (after the glass rules are edited).
+# --reload restyles waybar and swaync even when the mode is unchanged (after the glass rules are edited).
 set -euo pipefail
 
 apply() {
@@ -10,16 +10,16 @@ apply() {
         net.hadess.PowerProfiles ActiveProfile 2>/dev/null | cut -d'"' -f2) || profile=
     if [[ $profile == power-saver ]]; then mode=off blur=false; else mode=on blur=true; fi
 
-    local changed=${reload:-} mako_changed=${reload:-} toolkit_changed=${reload:-}
-    for link in waybar/glass.css wofi/glass.css mako/glass hypr/hyprtoolkit-glass.conf ../.local/share/themes/Prompter/gtk-3.0/glass.css; do
+    local changed=${reload:-} swaync_changed=${reload:-} toolkit_changed=${reload:-}
+    for link in waybar/glass.css wofi/glass.css swaync/glass.css hypr/hyprtoolkit-glass.conf ../.local/share/themes/Prompter/gtk-3.0/glass.css; do
         local path=~/.config/$link target
         target=${link##*/}; target=${target/glass/glass-$mode}
         [[ $(readlink "$path" 2>/dev/null) == "$target" ]] && continue
-        # Swapped by rename so a starting waybar or mako never finds it missing, which is an error
+        # Swapped by rename so a starting waybar or swaync never finds it missing, which is an error
         ln -sfn "$target" "$path.new"
         mv -T "$path.new" "$path"
         case $link in
-            mako/*) mako_changed=1 ;;
+            swaync/*) swaync_changed=1 ;;
             hypr/*) toolkit_changed=1 ;;
             *) changed=1 ;;
         esac
@@ -28,7 +28,8 @@ apply() {
     hyprctl eval "hl.config({ decoration = { blur = { enabled = $blur } } })" >/dev/null 2>&1 || true
     # SIGUSR2 makes waybar reload its stylesheet; wofi and gcr-prompter read theirs fresh on every launch
     [[ -n $changed ]] && pkill -USR2 -x waybar || true
-    [[ -n $mako_changed ]] && makoctl reload 2>/dev/null || true
+    # swaync-client waits for the daemon, which can't start while another holds the notification name
+    [[ -n $swaync_changed ]] && pgrep -x swaync >/dev/null && swaync-client --reload-css >/dev/null 2>&1 || true
     # Restart so the polkit prompt picks up the swapped palette
     [[ -n $toolkit_changed ]] && systemctl --user try-restart hyprpolkitagent.service || true
 }

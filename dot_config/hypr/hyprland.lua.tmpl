@@ -51,7 +51,7 @@ hl.on("hyprland.start", function()
     -- separate fingerprint dialog over a user picker.
     hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
     hl.exec_cmd("waybar")
-    hl.exec_cmd("mako")
+    hl.exec_cmd("systemctl --user start swaync.service")
     hl.exec_cmd("blueman-applet")
     -- blueman-applet (kept for its pairing agent) always spawns a full-colour tray icon,
     -- duplicating waybar's own Bluetooth key; its plugin-list setting doesn't stop it.
@@ -141,8 +141,9 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 8,
-        rounding_power = 3,
+        -- The 1px border is drawn outside this, so windows come out at the bar capsules' 17px
+        rounding       = 16,
+        rounding_power = 2,
 
         active_opacity   = 1.0,
         inactive_opacity = 1.0,
@@ -500,8 +501,8 @@ hl.layer_rule({
 {{- if get . "liquid_glass" }}
 
 hl.layer_rule({
-    name  = "mako",
-    match = { namespace = "notifications" },
+    name  = "swaync",
+    match = { namespace = "^swaync-(notification-window|control-center)$" },
     blur  = true,
     ignore_alpha = 0,
 })

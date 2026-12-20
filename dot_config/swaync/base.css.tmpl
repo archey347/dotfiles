@@ -1,0 +1,59 @@
+/* A flat card in the bar's materials */
+:root {
+  --border-radius: 17px;
+  --notification-icon-size: 48px;
+  --font-size-summary: 11pt;
+  --font-size-body: 11pt;
+  --text-color: #{{ .theme.text }};
+  --noti-bg-hover: alpha(#{{ .theme.text }}, 0.07);
+  --noti-close-bg: alpha(#{{ .theme.text }}, 0.07);
+  --noti-close-bg-hover: alpha(#{{ .theme.text }}, 0.13);
+}
+
+* {
+  font-family: Montserrat;
+  font-weight: 600;
+}
+
+/* Hung from the bar, not the windows, which may not be there: the right edge lines up with
+   the last capsule, and the top padding doubles as the gap between stacked cards */
+.floating-notifications .notification-row .notification-background {
+  padding: 8px 7px 0 7px;
+}
+
+.notification-row .notification-background .notification,
+.control-center {
+  background: #{{ template "popover" . }};
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: none;
+}
+
+.notification-row .notification-background .notification.critical {
+  border-color: #{{ .theme.error }};
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content {
+  padding: 12px;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .body {
+  color: alpha(#{{ .theme.text }}, 0.7);
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .time {
+  font-size: 9pt;
+  font-weight: 500;
+  color: alpha(#{{ .theme.text }}, 0.5);
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content progressbar progress {
+  background: #{{ .theme.accent }};
+}
+
+.control-center .control-center-list .notification {
+  box-shadow: none;
+}
+
+.widget-dnd switch:checked {
+  background: #{{ .theme.accent }};
+}

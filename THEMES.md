@@ -1,6 +1,6 @@
 # Desktop themes
 
-The desktop palette (shared by **waybar**, **mako**, **wofi**, **ghostty** and **hyprlock**) lives
+The desktop palette (shared by **waybar**, **swaync**, **wofi**, **ghostty** and **hyprlock**) lives
 per-machine in `[data.theme]` of the local `~/.config/chezmoi/chezmoi.toml`, so each
 laptop can run a different theme. On a Hyprland machine `chezmoi init` seeds the
 default (Gruvbox dark) block; edit it there to reskin.
@@ -47,11 +47,11 @@ neutral when focused, so the accent is only ever "where you are". Spacing sits o
 With `liquid_glass = true` in `[data]`, the bar's capsules and the launcher sit at 70% opacity
 over a stronger Hyprland blur, with a light rim on the top edge and half as much on the sides.
 Window borders get the same lighting: a gradient from brighter at the top to fainter below.
-Notifications get the same translucency and blur, but no rim, which mako can't draw.
+Notifications (swaync) get the same glass and rim.
 The password prompts (GPG PIN, keyring unlock, polkit) get the same glass, without the red border
 they used to have.
-The rules live in each app's `glass-on.css` (mako: `glass-on`, polkit: `hypr/hyprtoolkit-glass-on.conf`); `~/.config/hypr/glass.sh` points
-`glass.css` (mako: `glass`) at it, or at the empty `glass-off` file while the power profile is
+The rules live in each app's `glass-on.css` (polkit: `hypr/hyprtoolkit-glass-on.conf`); `~/.config/hypr/glass.sh` points
+`glass.css` at it, or at the empty `glass-off` file while the power profile is
 power-saver, and turns blur off to match. Glass changes only materials, never layout, so
 power-saver keeps the same shapes.
 
