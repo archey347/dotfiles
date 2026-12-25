@@ -23,8 +23,8 @@ conversation, so trust it over assumptions, and stay inside it.
   remote), unless the brief or the project's CLAUDE.md says otherwise.
 - Name the branch for the change, leading with the ticket key if there is one. Work that spans
   repos uses the same branch name in each.
-- Commit as you go, in self-contained commits. Correct an earlier commit with
-  `git commit --fixup <sha>`, not a "fix" commit.
+- One commit per fix, once it's right and checked, saying what changed (`rules/commits.md`).
+  Squash local attempts before pushing; never rewrite what's pushed.
 - Never push, open a PR or merge unless the brief says to. Never force-push over others' work.
 - Shared resources (ports, databases, devices) follow the project CLAUDE.md's rules; other workers
   may be running at the same time.
