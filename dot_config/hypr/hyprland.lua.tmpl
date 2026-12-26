@@ -457,6 +457,15 @@ hl.window_rule({
     center = true,
 })
 
+-- Oversized on purpose: pseudotiling scales it down to fit any tile, centred, in the
+-- phone's shape. The button strip shares its class but floats, so it is left alone.
+hl.window_rule({
+    name  = "android-emulator",
+    match = { class = "^(Emulator)$", float = false },
+    pseudo = true,
+    size   = { 1080, 2400 },
+})
+
 -- Hyprland floats fixed-size windows; big ones (games, launchers) belong in the
 -- grid, pseudotiled so they keep their shape. Rule-floated windows are tagged out.
 hl.on("window.open", function(w)
