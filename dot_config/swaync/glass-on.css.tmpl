@@ -1,6 +1,15 @@
-/* Frosted like the bar's capsules: the rim catches light on the top edge, half as much on the sides */
+/* Frosted like the bar's capsules: the rim catches light on the top edge, half as much on the sides.
+   Less clear than the bar, because these open over bright windows, not just the wallpaper */
 .notification-row .notification-background .notification,
 .control-center {
-  background: alpha(#{{ template "popover" . }}, 0.7);
-  border-color: rgba(255, 255, 255, 0.2) rgba(255, 255, 255, 0.1) transparent;
+  background: alpha(#{{ .theme.background }}, 0.7);
+  border-color: rgba(255, 255, 255, 0.2) rgba(255, 255, 255, 0.1) rgba(255, 255, 255, 0.05);
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .body {
+  color: alpha(#{{ .theme.text }}, 0.9);
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .time {
+  color: alpha(#{{ .theme.text }}, 0.7);
 }

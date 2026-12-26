@@ -151,39 +151,39 @@
   "clock": {
     // Labelled like the world clocks, from the first letters of this machine's timezone city
     {{- $tz := output "timedatectl" "show" "-p" "Timezone" "--value" | trim }}
-    "format": "<span fgalpha='60%'>{{ base $tz | replace "_" " " | trunc 3 | upper }}</span> {:%H:%M}",
+    "format": "<span fgalpha='80%'>{{ base $tz | replace "_" " " | trunc 3 | upper }}</span> {:%H:%M}",
     "tooltip-format": "<big>{:%B %Y}</big>\n<tt><small>{calendar}</small></tt>",
   },
 {{- range get . "world_clocks" | default list }}
   "clock#{{ .label | lower }}": {
     "timezone": "{{ .timezone }}",
-    "format": "<span fgalpha='60%'>{{ .label }}</span> {:%H:%M}",
+    "format": "<span fgalpha='80%'>{{ .label }}</span> {:%H:%M}",
     "tooltip-format": "{{ .name }} · {:%a %d %b}",
   },
 {{- end }}
   "cpu": {
     "states": { "busy": 60 },
     "format": "",
-    "format-busy": "<span fgalpha='55%' rise='-1024'></span> {usage}%",
+    "format-busy": "<span fgalpha='80%' rise='-1024'></span> {usage}%",
     "tooltip": false,
   },
   "memory": {
     "states": { "high": 80 },
     "format": "",
-    "format-high": "<span fgalpha='55%' rise='-1024'></span> {}%",
+    "format-high": "<span fgalpha='80%' rise='-1024'></span> {}%",
   },
   "temperature": {
     // "thermal-zone": 2,
     // "hwmon-path": "/sys/class/hwmon/hwmon2/temp1_input",
     "critical-threshold": 80,
-    // "format-critical": "<span fgalpha='55%' rise='-1024'>{icon}</span> {temperatureC}°",
+    // "format-critical": "<span fgalpha='80%' rise='-1024'>{icon}</span> {temperatureC}°",
     "format": "",
-    "format-critical": "<span fgalpha='55%' rise='-1024'>{icon}</span> {temperatureC}°",
+    "format-critical": "<span fgalpha='80%' rise='-1024'>{icon}</span> {temperatureC}°",
     "format-icons": ["", "", ""],
   },
   "backlight": {
     // "device": "acpi_video1",
-    "format": "<span fgalpha='55%' rise='-1024'></span> {percent}%",
+    "format": "<span fgalpha='80%' rise='-1024'></span> {percent}%",
     "tooltip": false,
   },
   "battery": {
@@ -192,10 +192,10 @@
       "warning": 30,
       "critical": 15,
     },
-    "format": "<span fgalpha='55%' rise='-1024'>{icon}</span> {capacity}%",
-    "format-full": "<span fgalpha='55%' rise='-1024'>{icon}</span> {capacity}%",
-    "format-charging": "<span fgalpha='55%' rise='-1024'></span> {capacity}%",
-    "format-plugged": "<span fgalpha='55%' rise='-1024'></span> {capacity}%",
+    "format": "<span fgalpha='80%' rise='-1024'>{icon}</span> {capacity}%",
+    "format-full": "<span fgalpha='80%' rise='-1024'>{icon}</span> {capacity}%",
+    "format-charging": "<span fgalpha='80%' rise='-1024'></span> {capacity}%",
+    "format-plugged": "<span fgalpha='80%' rise='-1024'></span> {capacity}%",
     "format-alt": "{icon} {time}",
     "format-icons": ["", "", "", "", ""],
   },
@@ -222,7 +222,7 @@
   },
   "pulseaudio": {
     // "scroll-step": 1, // %, can be a float
-    "format": "<span fgalpha='55%' rise='-1024'>{icon}</span> {volume}%",
+    "format": "<span fgalpha='80%' rise='-1024'>{icon}</span> {volume}%",
     "format-bluetooth": "{volume}% {icon}",
     "format-bluetooth-muted": " {icon}",
     "format-muted": "",
@@ -246,7 +246,7 @@
     "format-bluetooth": "{format_source}",
     "format-bluetooth-muted": "{format_source}",
     "format-source": "<span color='#{{ .theme.error }}' rise='-1024'>\uf130</span> {volume}%",
-    "format-source-muted": "<span fgalpha='55%' rise='-1024'>\uf131</span> {volume}%",
+    "format-source-muted": "<span fgalpha='80%' rise='-1024'>\uf131</span> {volume}%",
     "tooltip-format": "{source_desc}",
     "on-click": "pactl set-source-mute @DEFAULT_SOURCE@ toggle",
     "on-click-right": "pavucontrol --tab=4",
@@ -317,8 +317,8 @@
     "title-len": 28,
     "artist-len": 20,
     "ellipsis": "…",
-    "format": "<span fgalpha='55%'>{status_icon}</span>  {title}  <span fgalpha='55%'>{artist}</span>",
-    "format-paused": "<span fgalpha='55%'>{status_icon}</span>  <span fgalpha='65%'>{title}</span>  <span fgalpha='40%'>{artist}</span>",
+    "format": "<span fgalpha='80%'>{status_icon}</span>  {title}  <span fgalpha='80%'>{artist}</span>",
+    "format-paused": "<span fgalpha='80%'>{status_icon}</span>  <span fgalpha='80%'>{title}</span>  <span fgalpha='65%'>{artist}</span>",
     "status-icons": {
       "playing": "\uf04c",
       "paused": "\uf04b",

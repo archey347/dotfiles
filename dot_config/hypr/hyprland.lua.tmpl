@@ -156,14 +156,17 @@ hl.config({
         blur = {
             enabled  = true,
 {{- if get . "liquid_glass" }}
-            -- Light frosting on the bar and launcher's glass; windows are opaque
+            -- Enough to dissolve lettering behind the launcher's text, while shapes still show through
             size     = 4,
             passes   = 2,
+            -- Not acrylic: its built-in edge highlight leaves white flecks at the bar capsules' corners
+            variant  = "kawase",
+            vibrancy = 0.3,
 {{- else }}
             size     = 2,
             passes   = 1,
-{{- end }}
             vibrancy = 0.1696,
+{{- end }}
         },
     },
 

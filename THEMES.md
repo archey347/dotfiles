@@ -44,8 +44,11 @@ neutral when focused, so the accent is only ever "where you are". Spacing sits o
 
 ### Liquid glass
 
-With `liquid_glass = true` in `[data]`, the bar's capsules and the launcher sit at 70% opacity
-over a stronger Hyprland blur, with a light rim on the top edge and half as much on the sides.
+With `liquid_glass = true` in `[data]`, the bar's capsules, menus and tooltips sit at 50% opacity
+over a stronger Hyprland blur. The launcher, notifications and prompts sit at 70%, because they
+open over windows, where a bright page would wash out their text. All get a light rim on the top
+edge, half as much on the sides and a faint line below. On glass, pop-overs drop their lighter
+shade and use `background` like the bar: the rim and blur already set them apart.
 Window borders get the same lighting: a gradient from brighter at the top to fainter below.
 Notifications (swaync) get the same glass and rim.
 The password prompts (GPG PIN, keyring unlock, polkit) get the same glass, without the red border

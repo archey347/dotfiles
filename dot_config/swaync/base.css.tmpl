@@ -15,10 +15,14 @@
   font-weight: 600;
 }
 
-/* Hung from the bar, not the windows, which may not be there: the right edge lines up with
-   the last capsule, and the top padding doubles as the gap between stacked cards */
+/* A clear 12px inside a tiled window's border, equal on both edges: lined up with the bar's last
+   capsule instead, a card sits 3px off that border and the two corners look like a near miss */
+.floating-notifications {
+  padding-top: 17px;
+}
+
 .floating-notifications .notification-row .notification-background {
-  padding: 7px 7px 0 7px;
+  padding: 0 17px 8px 17px;
 }
 
 .notification-row .notification-background .notification,
