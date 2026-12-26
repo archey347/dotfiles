@@ -20,20 +20,22 @@ general {
     hide_cursor = true
     ignore_empty_input = true
 }
+
+# Password only: ~/.config/hypr/lock-key-unlock handles the FIDO key beside it
+# (see run_onchange_after_install-lock-pam.sh for both PAM stacks).
+auth {
+    pam {
+        module = hyprlock-password
+    }
 {{- if .has_fingerprint_reader }}
 
-# Fingerprint unlock. hyprlock talks to fprintd over D-Bus in a thread
-# separate from the password prompt, so an enrolled finger unlocks while the
-# password field stays usable. Only emitted on machines with a reader (see
-# has_fingerprint_reader in chezmoi data); the other laptop has none.
-# NB: /etc/pam.d/hyprlock must point at password-auth, NOT login — the login
-# stack pulls in pam_fprintd, which blocks the password path for ~a minute.
-auth {
+    # hyprlock talks to fprintd over D-Bus beside the password prompt, so an
+    # enrolled finger unlocks while the password field stays usable.
     fingerprint {
         enabled = true
     }
-}
 {{- end }}
+}
 
 # Black fill on every monitor, drawn first so it sits underneath. The photo
 # background below covers it on the primary monitor; non-primary monitors keep
@@ -43,8 +45,8 @@ background {
     color = rgba(000000ff)
 }
 
-# `path` is a symlink that ~/bin/lock seeds before launch and never changes
-# for the rest of the session. `color` shows until it loads. Scoped to the
+# `path` is seeded by ~/bin/lock before launch and never changes for the rest
+# of the session. `color` shows until it loads. Scoped to the
 # primary monitor so only it shows the photo.
 background {
     monitor = $PRIMARY
@@ -52,43 +54,91 @@ background {
     color = rgba(000000ff)
 }
 
-# A pill in the bar's island material, so it reads as part of the same desktop over any photo
+# Sign-in laid out like macOS: name, a small glass password pill, and a hint
+# under it. hyprlock can't blur behind a widget, so ~/bin/lock renders the
+# pill's frosted patch of the photo (lock-render.sh, whose size and offset
+# must match); the tinted shape shows only if that fails.
+shape {
+    monitor = $PRIMARY
+    size = 260, 40
+    color = rgba({{ .theme.background }}cc)
+    rounding = -1
+    position = 0, $FIELD_Y
+}
+
+image {
+    monitor = $PRIMARY
+    path = {{ .chezmoi.homeDir }}/.cache/lock-card.png
+    size = 40
+    rounding = 20
+    border_size = 0
+    position = 0, $FIELD_Y
+}
+
 input-field {
     monitor = $PRIMARY
-    size = 280, 56
+    size = 260, 40
     rounding = -1
     outline_thickness = 1
-    outer_color = rgba(255, 255, 255, 0.10)
-    inner_color = rgb({{ .theme.background }})
-    font_color = rgb({{ .theme.text }})
-    font_family = Montserrat SemiBold
-    check_color = rgb({{ .theme.accent }})
+    outer_color = rgba(255, 255, 255, 0.35)
+    inner_color = rgba(255, 255, 255, 0.06)
+    font_color = rgb(255, 255, 255)
+    font_family = Montserrat Medium
+    dots_size = 0.25
+    check_color = rgba(255, 255, 255, 0.6)
     fail_color = rgb({{ .theme.error }})
     capslock_color = rgb({{ .theme.info }})
-    position = 0, -20
+    fade_on_empty = false
+    placeholder_text = <span alpha="85%">Enter Password</span>
+    fail_text = <span alpha="85%">$PAMFAIL</span>
+    position = 0, $FIELD_Y
+}
+
+label {
+    monitor = $PRIMARY
+    text = cmd[update:3600000] getent passwd "$USER" | cut -d: -f5 | cut -d, -f1
+    color = rgb(255, 255, 255)
+    shadow_passes = 2
+    shadow_size = 3
+    shadow_color = rgba(0, 0, 0, 0.4)
+    font_size = 16
+    font_family = Montserrat SemiBold
+    position = 0, $NAME_Y
+}
+
+label {
+    monitor = $PRIMARY
+    text = cmd[update:250] {{ .chezmoi.homeDir }}/.config/hypr/lock-auth-hint.sh
+    color = rgba(255, 255, 255, 0.9)
+    shadow_passes = 2
+    shadow_size = 3
+    shadow_color = rgba(0, 0, 0, 0.4)
+    font_size = 13
+    font_family = Montserrat SemiBold
+    position = 0, $HINT_Y
 }
 
 # Shadow keeps the white text legible over bright photos.
 label {
     monitor = $PRIMARY
     text = cmd[update:1000] echo "$(date +'%H:%M')"
-    color = rgb(255, 255, 255)
+    color = rgba(255, 255, 255, 0.95)
     shadow_passes = 2
     shadow_size = 4
-    shadow_color = rgba(0, 0, 0, 0.45)
-    font_size = 48
-    font_family = Montserrat SemiBold
-    position = 0, 200
+    shadow_color = rgba(0, 0, 0, 0.3)
+    font_size = 72
+    font_family = Montserrat Medium
+    position = 0, $CLOCK_Y
 }
 
 label {
     monitor = $PRIMARY
     text = cmd[update:60000] echo "$(date +'%A, %d %B')"
-    color = rgba(255, 255, 255, 0.8)
+    color = rgba(255, 255, 255, 0.9)
     shadow_passes = 2
-    shadow_size = 4
-    shadow_color = rgba(0, 0, 0, 0.45)
-    font_size = 15
+    shadow_size = 3
+    shadow_color = rgba(0, 0, 0, 0.4)
+    font_size = 18
     font_family = Montserrat SemiBold
-    position = 0, 135
+    position = 0, $DATE_Y
 }

@@ -1,0 +1,124 @@
+#!/usr/bin/python3 -I
+"""Unlock hyprlock with a FIDO key, alongside its password prompt.
+
+Inside hyprlock's own PAM stack pam_u2f blocks the password prompt while it
+waits, gives up after ~8s, and never notices a key plugged in later. Here it
+re-arms whenever a key is present and unlocks with SIGUSR1 on a touch.
+Usage: lock-key-unlock <hyprlock pid>
+"""
+import ctypes
+import ctypes.util
+import glob
+import os
+import pwd
+import signal
+import sys
+import threading
+import time
+
+HYPRLOCK = int(sys.argv[1])
+ARMED = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "lock-key-armed")
+CONFIG = os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))
+
+
+def hyprlock_alive():
+    try:
+        with open(f"/proc/{HYPRLOCK}/comm") as f:
+            return f.read().strip() == "hyprlock"
+    except OSError:
+        return False
+
+
+def key_present():
+    for dev in glob.glob("/sys/class/hidraw/*/dev"):
+        try:
+            with open(dev) as f, open(f"/run/udev/data/c{f.read().strip()}") as db:
+                if "\nE:ID_FIDO_TOKEN=1\n" in "\n" + db.read():
+                    return True
+        except OSError:
+            pass
+    return False
+
+
+def set_armed(armed):
+    if armed:
+        open(ARMED, "w").close()
+    elif os.path.exists(ARMED):
+        os.remove(ARMED)
+
+
+def exit_now():
+    set_armed(False)
+    os._exit(0)
+
+
+def watch_hyprlock():
+    # Exiting from here also abandons a pam_authenticate stuck waiting for a touch.
+    while hyprlock_alive():
+        time.sleep(0.2)
+    exit_now()
+
+
+libpam = ctypes.CDLL(ctypes.util.find_library("pam"))
+
+
+class PamMessage(ctypes.Structure):
+    _fields_ = [("style", ctypes.c_int), ("msg", ctypes.c_char_p)]
+
+
+class PamResponse(ctypes.Structure):
+    _fields_ = [("resp", ctypes.c_char_p), ("retcode", ctypes.c_int)]
+
+
+CONV_FUNC = ctypes.CFUNCTYPE(
+    ctypes.c_int, ctypes.c_int,
+    ctypes.POINTER(ctypes.POINTER(PamMessage)),
+    ctypes.POINTER(ctypes.POINTER(PamResponse)),
+    ctypes.c_void_p,
+)
+
+
+class PamConv(ctypes.Structure):
+    _fields_ = [("conv", CONV_FUNC), ("appdata", ctypes.c_void_p)]
+
+
+libc = ctypes.CDLL(None)
+libc.calloc.restype = ctypes.c_void_p
+
+
+@CONV_FUNC
+def conversation(n, _messages, responses, _appdata):
+    # Only touch is expected; a PIN prompt gets an empty answer and fails.
+    responses[0] = ctypes.cast(libc.calloc(n, ctypes.sizeof(PamResponse)), ctypes.POINTER(PamResponse))
+    return 0
+
+
+def touch_key():
+    conv = PamConv(conversation, None)
+    handle = ctypes.c_void_p()
+    user = pwd.getpwuid(os.getuid()).pw_name.encode()
+    if libpam.pam_start(b"hyprlock-key", user, ctypes.byref(conv), ctypes.byref(handle)) != 0:
+        return False
+    ok = libpam.pam_authenticate(handle, 0) == 0
+    libpam.pam_end(handle, 0)
+    return ok
+
+
+def main():
+    if not os.path.exists(os.path.join(CONFIG, "Yubico", "u2f_keys")):
+        return
+    threading.Thread(target=watch_hyprlock, daemon=True).start()
+    while True:
+        if not key_present():
+            set_armed(False)
+            time.sleep(0.5)
+            continue
+        set_armed(True)
+        if touch_key():
+            os.kill(HYPRLOCK, signal.SIGUSR1)
+            exit_now()
+        # Timed out, or the key was pulled or re-enumerated (as on resume).
+        time.sleep(0.2)
+
+
+main()

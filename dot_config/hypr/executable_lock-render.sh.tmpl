@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# lock-render.sh PHOTO MONITOR_JSON FIELD_DY BG_OUT PILL_OUT: renders the lock
+# screen's background and the frosted glass behind its password field.
+# The background is the photo fitted to the monitor with dark gradients top and
+# bottom, as iOS does, so the text there stays legible on bright photos.
+# hyprlock can't blur behind a widget, so the pill is cut from that background
+# FIELD_DY logical px below centre and frosted; its size must match hyprlock.conf.
+set -euo pipefail
+
+photo=$1 monitor=$2 field_dy=$3 bg_out=$4 pill_out=$5
+pill_w=260 pill_h=40
+
+read -r pw ph scale < <(jq -r '"\(.width) \(.height) \(.scale)"' <<<"$monitor")
+read -r cw ch cx cy pad top bottom < <(awk -v pw="$pw" -v ph="$ph" -v s="$scale" \
+    -v w="$pill_w" -v h="$pill_h" -v dy="$field_dy" 'BEGIN {
+        cw = int(w * s); ch = int(h * s); pad = int(32 * s)
+        print cw, ch, int(pw / 2 - cw / 2), int(ph / 2 + dy * s - ch / 2), pad, int(ph * 0.45), int(ph * 0.4)
+    }')
+
+# Cropped with a margin so the blur doesn't pull in the patch's edges.
+magick -define jpeg:size="${pw}x${ph}" "$photo" -auto-orient \
+    -resize "${pw}x${ph}^" -gravity center -extent "${pw}x${ph}" \
+    \( -size "${pw}x${top}" gradient:'rgba(0,0,0,0.4)-rgba(0,0,0,0)' \) -gravity north -composite \
+    \( -size "${pw}x${bottom}" gradient:'rgba(0,0,0,0)-rgba(0,0,0,0.45)' \) -gravity south -composite \
+    +gravity -quality 92 -write "$bg_out.tmp.jpg" \
+    -crop "$((cw + 2 * pad))x$((ch + 2 * pad))+$((cx - pad))+$((cy - pad))" +repage \
+    -blur 0x16 -crop "${cw}x${ch}+${pad}+${pad}" +repage \
+    -modulate 115,115 -fill '#{{ .theme.background }}' -colorize 32% \
+    \( -size "${cw}x$((ch / 2))" gradient:'rgba(255,255,255,0.16)-rgba(255,255,255,0)' \) \
+    -gravity north -compose screen -composite \
+    "$pill_out.tmp.png"
+mv "$bg_out.tmp.jpg" "$bg_out"
+mv "$pill_out.tmp.png" "$pill_out"

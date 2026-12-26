@@ -1,0 +1,23 @@
+{{ if .is_hyprland -}}
+#!/usr/bin/env bash
+# hyprlock gets a password-only stack and the key gets its own, run by
+# ~/.config/hypr/lock-key-unlock, so waiting for a touch never blocks typing.
+set -euo pipefail
+
+sudo tee /etc/pam.d/hyprlock-password >/dev/null <<'PAM'
+#%PAM-1.0
+# Installed by chezmoi (run_onchange_after_install-lock-pam.sh).
+auth     required    pam_env.so
+auth     required    pam_faildelay.so delay=2000000
+auth     sufficient  pam_unix.so
+auth     required    pam_deny.so
+account  include     password-auth
+PAM
+
+sudo tee /etc/pam.d/hyprlock-key >/dev/null <<'PAM'
+#%PAM-1.0
+# Installed by chezmoi (run_onchange_after_install-lock-pam.sh).
+auth     required    pam_u2f.so
+account  required    pam_permit.so
+PAM
+{{ end -}}

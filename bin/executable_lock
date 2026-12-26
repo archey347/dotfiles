@@ -5,8 +5,8 @@
 # one.
 #
 # Two things are seeded before launch:
-#   - ~/.cache/lock-photo: a symlink to the photo, which the background
-#     widget's `path` points at for the whole session.
+#   - ~/.cache/lock-photo: the photo fitted and shaded by lock-render.sh (or a
+#     symlink to the bare photo if that fails), the background widget's `path`.
 #   - ~/.cache/hyprlock-primary.conf: defines $PRIMARY, which hyprlock.conf
 #     sources to scope the photo + clock to one monitor. "Primary" is whichever
 #     monitor is focused right now; an empty value makes the widgets fall back
@@ -39,10 +39,24 @@ flock -n 9 || exit 0
 seed="$("$HOME/.config/hypr/random-lock-photo.sh" || true)"
 [ -n "$seed" ] && ln -sf "$seed" "$CACHE/lock-photo"
 
-primary="$(
-    hyprctl monitors -j 2>/dev/null \
-        | jq -r 'first(.[] | select(.focused)) | .name'
-)" || true
-printf '$PRIMARY = %s\n' "$primary" > "$CACHE/hyprlock-primary.conf"
+monitor="$(hyprctl monitors -j 2>/dev/null | jq -c 'first(.[] | select(.focused))')" || true
+primary="$(jq -r '.name // empty' <<<"$monitor" 2>/dev/null)" || true
+# Laid out like macOS and iOS: a small date over a large clock near the top,
+# and the sign-in low, out of the photo's way. Offsets are from centre.
+height="$(jq -r '.height / .scale | floor' <<<"$monitor" 2>/dev/null)" || true
+[[ $height =~ ^[0-9]+$ ]] || height=1080
+card_dy=$((height * 37 / 100))
+printf '%s\n' "\$PRIMARY = $primary" \
+    "\$DATE_Y = $((height * 32 / 100))" "\$CLOCK_Y = $((height * 25 / 100))" \
+    "\$NAME_Y = $((42 - card_dy))" "\$FIELD_Y = $((-card_dy))" "\$HINT_Y = $((-36 - card_dy))" \
+    > "$CACHE/hyprlock-primary.conf"
+
+# Falls back to the bare photo and a plain tinted pill if rendering fails.
+rm -f "$CACHE/lock-card.png"
+[ -n "$seed" ] && [ -n "$primary" ] \
+    && "$HOME/.config/hypr/lock-render.sh" "$seed" "$monitor" "$card_dy" "$CACHE/lock-photo" "$CACHE/lock-card.png" || true
+
+# $$ becomes hyprlock's pid at the exec; the helper must not hold the flock past it.
+"$HOME/.config/hypr/lock-key-unlock" $$ 9>&- &
 
 exec hyprlock "$@"
