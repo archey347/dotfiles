@@ -1,4 +1,4 @@
-{{- /* Work machines' changes go through MR review instead; a claude_only user never commits */}}
+{{- /* Auto-commit/push dotfile edits, except on work machines (changes go through MR review) and claude_only users (they only pull this repo) */}}
 {{- $claudeOnly := promptBoolOnce . "claude_only" "Only apply Claude Code config (headless agent user)" false }}
 {{- $autoCommit := false }}
 {{- if not $claudeOnly }}
