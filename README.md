@@ -25,6 +25,7 @@ Machine-specific settings live in `~/.config/chezmoi/chezmoi.toml`:
 
 | Key | Description |
 |---|---|
+| `claude_only` | Minimal headless profile: only `~/.claude` and `bin/claude-settings-merge` (see below) |
 | `is_hyprland` | Enable Hyprland packages and config |
 | `lock_timeout` | Inactivity timeout before screen locks (seconds) |
 | `1984` | Record which desktop has focus, for workday metrics (default off, see below) |
@@ -44,7 +45,8 @@ run `claude-settings-merge` by hand after editing an untracked one.
 
 | Fragment | Owner |
 |---|---|
-| `10-personal.json` | this repo — model, statusline, plugins, notification hook |
+| `10-personal.json` | this repo — model, statusline, plugins |
+| `20-desktop-notify.json` | this repo — `notify-send` notification hook (not under `claude_only`) |
 | `90-machine.json` | untracked, for per-machine extras |
 
 Fragments apply in filename order. Objects merge key by key and arrays concatenate and
@@ -53,6 +55,24 @@ across fragments rather than one winning; anything else the later fragment repla
 Wrap a value as `{"$replace": ...}` to override instead of merge.
 
 `~/.claude/settings.json` is generated, and chezmoi ignores it — edit a fragment instead.
+
+## Headless Claude Code profile (`claude_only`)
+
+With `claude_only = true`, chezmoi manages only `~/.claude` (minus desktop-only fragments) and
+`~/bin/claude-settings-merge`, and runs only the settings merge script: no desktop config, ssh/gnupg,
+packages or system services, and `autoCommit`/`autoPush` are off; nothing is prompted for. Pre-seed
+`~/.config/chezmoi/chezmoi.toml` with the flag, then init:
+
+```toml
+[data]
+    claude_only = true
+```
+
+Then:
+
+```sh
+chezmoi init --apply --no-tty https://github.com/archey347/dotfiles.git
+```
 
 ## Workday metrics (`1984`)
 

@@ -1,10 +1,26 @@
-{{- /* Work machines' changes go through MR review instead */}}
-{{- $autoCommit := not (promptBoolOnce . "is_work_machine" "Is this a work machine (uses a secondary chezmoi source dir)") }}
+{{- /* Auto-commit/push dotfile edits, except on work machines (changes go through MR review) and claude_only users (they only pull this repo) */}}
+{{- $claudeOnly := promptBoolOnce . "claude_only" "Only apply Claude Code config (headless agent user)" false }}
+{{- $autoCommit := false }}
+{{- if not $claudeOnly }}
+{{- $autoCommit = not (promptBoolOnce . "is_work_machine" "Is this a work machine (uses a secondary chezmoi source dir)") }}
+{{- end }}
 [git]
     autoCommit = {{ $autoCommit }}
     autoPush = {{ $autoCommit }}
 
 [data]
+    claude_only       = {{ $claudeOnly }}
+{{- if $claudeOnly }}
+    git_name          = ""
+    git_email         = ""
+    git_signingkey    = ""
+    gpg_guest         = false
+    is_hyprland       = false
+    is_work_machine   = false
+    k617              = false
+    liquid_glass      = false
+    1984              = false
+{{- else }}
     git_name          = {{ promptStringOnce . "git_name" "Git name" | quote }}
     git_email         = {{ promptStringOnce . "git_email" "Git email" | quote }}
     git_signingkey    = {{ promptStringOnce . "git_signingkey" "Git signing key" | quote }}
@@ -74,6 +90,7 @@
     label = {{ .label | quote }}
     timezone = {{ .timezone | quote }}
     name = {{ .name | quote }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}
