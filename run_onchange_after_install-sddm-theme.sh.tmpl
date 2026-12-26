@@ -2,6 +2,7 @@
 #!/usr/bin/env bash
 # qml: {{ include ".sddm-theme/Main.qml" | sha256sum }}
 # metadata: {{ include ".sddm-theme/metadata.desktop" | sha256sum }}
+# photos: {{ output "sh" "-c" "cd ~/Pictures/desktop-photos 2>/dev/null && ls && cat rules tags 2>/dev/null; true" | sha256sum }}
 # The greeter runs as the sddm user and cannot read $HOME, so the theme is copied out.
 set -euo pipefail
 
@@ -10,6 +11,32 @@ dest=/usr/share/sddm/themes/dotfiles
 
 sudo install -Dm644 "$src/Main.qml" "$dest/Main.qml"
 sudo install -Dm644 "$src/metadata.desktop" "$dest/metadata.desktop"
+
+# The greeter can't read $HOME and shows before any network is up, so it gets
+# copies of only the photos that every wallpaper rule (wallpaper-pool.sh) allows.
+pool="$HOME/Pictures/desktop-photos"
+allowed() {
+    local have cond tags t ok
+    have=" $(awk -v n="$1" '$1 == n { $1 = ""; print }' "$pool/tags" 2>/dev/null) "
+    while read -r cond tags; do
+        [[ -z $cond || $cond == \#* ]] && continue
+        ok=0
+        for t in $tags; do [[ $have == *" $t "* ]] && ok=1; done
+        (( ok )) || return 1
+    done < <(cat "$pool/rules" 2>/dev/null)
+}
+photos=$(mktemp -d)
+trap 'rm -rf "$photos"' EXIT
+count=0
+while IFS= read -r photo; do
+    allowed "${photo##*/}" || continue
+    magick -define jpeg:size=2560x1440 "$photo" -auto-orient -resize '2560x1440^' -quality 88 "$photos/$count.jpg"
+    count=$((count + 1))
+    (( count < 12 )) || break
+done < <(find "$pool" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | shuf)
+sudo rm -rf "$dest/photos"
+sudo install -d "$dest/photos"
+(( count == 0 )) || sudo install -m644 "$photos"/*.jpg "$dest/photos/"
 sudo tee "$dest/theme.conf" >/dev/null <<'CONF'
 [General]
 background="#{{ .theme.background }}"
@@ -19,6 +46,7 @@ text="#{{ .theme.text }}"
 error="#{{ .theme.error }}"
 font="Montserrat SemiBold"
 CONF
+echo "photoCount=$count" | sudo tee -a "$dest/theme.conf" >/dev/null
 
 sudo install -d /etc/sddm.conf.d
 printf '[Theme]\nCurrent=dotfiles\nCursorTheme=Adwaita\nCursorSize=24\n' | sudo tee /etc/sddm.conf.d/theme.conf >/dev/null
@@ -29,6 +57,10 @@ hl.config({
     misc = {
         force_default_wallpaper = 0,
         disable_hyprland_logo   = true,
+    },
+    -- Otherwise the greeter window pops out, shrinking into the centre, as the session starts.
+    animations = {
+        enabled = false,
     },
     input = {
         kb_layout = {{ .kb_layout | default "us" | quote }},

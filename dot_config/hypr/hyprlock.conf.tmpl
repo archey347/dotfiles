@@ -96,11 +96,8 @@ input-field {
 
 label {
     monitor = $PRIMARY
-    text = cmd[update:3600000] getent passwd "$USER" | cut -d: -f5 | cut -d, -f1
+    text = $USER
     color = rgb(255, 255, 255)
-    shadow_passes = 2
-    shadow_size = 3
-    shadow_color = rgba(0, 0, 0, 0.4)
     font_size = 16
     font_family = Montserrat SemiBold
     position = 0, $NAME_Y
@@ -110,22 +107,15 @@ label {
     monitor = $PRIMARY
     text = cmd[update:250] {{ .chezmoi.homeDir }}/.config/hypr/lock-auth-hint.sh
     color = rgba(255, 255, 255, 0.9)
-    shadow_passes = 2
-    shadow_size = 3
-    shadow_color = rgba(0, 0, 0, 0.4)
     font_size = 13
     font_family = Montserrat SemiBold
     position = 0, $HINT_Y
 }
 
-# Shadow keeps the white text legible over bright photos.
 label {
     monitor = $PRIMARY
     text = cmd[update:1000] echo "$(date +'%H:%M')"
     color = rgba(255, 255, 255, 0.95)
-    shadow_passes = 2
-    shadow_size = 4
-    shadow_color = rgba(0, 0, 0, 0.3)
     font_size = 72
     font_family = Montserrat Medium
     position = 0, $CLOCK_Y
@@ -135,9 +125,6 @@ label {
     monitor = $PRIMARY
     text = cmd[update:60000] echo "$(date +'%A, %d %B')"
     color = rgba(255, 255, 255, 0.9)
-    shadow_passes = 2
-    shadow_size = 3
-    shadow_color = rgba(0, 0, 0, 0.4)
     font_size = 18
     font_family = Montserrat SemiBold
     position = 0, $DATE_Y

@@ -47,8 +47,8 @@ height="$(jq -r '.height / .scale | floor' <<<"$monitor" 2>/dev/null)" || true
 [[ $height =~ ^[0-9]+$ ]] || height=1080
 card_dy=$((height * 37 / 100))
 printf '%s\n' "\$PRIMARY = $primary" \
-    "\$DATE_Y = $((height * 32 / 100))" "\$CLOCK_Y = $((height * 25 / 100))" \
-    "\$NAME_Y = $((42 - card_dy))" "\$FIELD_Y = $((-card_dy))" "\$HINT_Y = $((-36 - card_dy))" \
+    "\$DATE_Y = $((height * 33 / 100))" "\$CLOCK_Y = $((height * 25 / 100))" \
+    "\$NAME_Y = $((52 - card_dy))" "\$FIELD_Y = $((-card_dy))" "\$HINT_Y = $((-46 - card_dy))" \
     > "$CACHE/hyprlock-primary.conf"
 
 # Falls back to the bare photo and a plain tinted pill if rendering fails.
