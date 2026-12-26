@@ -1,3 +1,11 @@
+{{- if get . "claude_only" }}
+**
+!.claude
+!.claude/**
+!bin
+!bin/claude-settings-merge
+!merge-claude-settings.sh
+{{- else }}
 packages
 README.md
 CLAUDE.md
@@ -60,3 +68,4 @@ enable-firefox-profile-entries.sh
 {{- end }}
 
 **/__pycache__
+{{- end }}
