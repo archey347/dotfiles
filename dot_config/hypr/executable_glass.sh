@@ -11,7 +11,7 @@ apply() {
     if [[ $profile == power-saver ]]; then mode=off blur=false; else mode=on blur=true; fi
 
     local changed=${reload:-} swaync_changed=${reload:-} toolkit_changed=${reload:-}
-    for link in waybar/glass.css wofi/glass.css swaync/glass.css hypr/hyprtoolkit-glass.conf ../.local/share/themes/Prompter/gtk-3.0/glass.css; do
+    for link in waybar/glass.css wofi/glass.css bar-panels/glass.css swaync/glass.css hypr/hyprtoolkit-glass.conf ../.local/share/themes/Prompter/gtk-3.0/glass.css; do
         local path=~/.config/$link target
         target=${link##*/}; target=${target/glass/glass-$mode}
         [[ $(readlink "$path" 2>/dev/null) == "$target" ]] && continue
@@ -26,8 +26,8 @@ apply() {
     done
 
     hyprctl eval "hl.config({ decoration = { blur = { enabled = $blur } } })" >/dev/null 2>&1 || true
-    # SIGUSR2 makes waybar reload its stylesheet; wofi and gcr-prompter read theirs fresh on every launch
-    [[ -n $changed ]] && pkill -USR2 -x waybar || true
+    # Not SIGUSR2: waybar's in-process reload leaves a stale mpris handler that segfaults later (see waybar-ctl.sh)
+    [[ -n $changed ]] && pgrep -x waybar >/dev/null && ~/.config/waybar/waybar-ctl.sh restart </dev/null || true
     # swaync-client waits for the daemon, which can't start while another holds the notification name
     [[ -n $swaync_changed ]] && pgrep -x swaync >/dev/null && swaync-client --reload-css >/dev/null 2>&1 || true
     # Restart so the polkit prompt picks up the swapped palette

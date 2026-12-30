@@ -217,8 +217,9 @@
     "exec": "$HOME/.config/waybar/network.sh",
     "return-type": "json",
     "interval": 5,
-    "on-click": "$HOME/.config/waybar/wifi-menu.sh",
-    "tooltip": true,
+    "on-click": "gdbus call --session --dest dotfiles.BarPanels --object-path /dotfiles/BarPanels --method org.freedesktop.Application.ActivateAction wifi [] {} >/dev/null",
+    // The panel it opens shows everything the tooltip did
+    "tooltip": false,
   },
   "pulseaudio": {
     // "scroll-step": 1, // %, can be a float
@@ -235,8 +236,10 @@
       "car": "",
       "default": ["", "", ""],
     },
-    "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
-    "on-click-right": "pavucontrol",
+    "on-click": "gdbus call --session --dest dotfiles.BarPanels --object-path /dotfiles/BarPanels --method org.freedesktop.Application.ActivateAction audio [] {} >/dev/null",
+    "on-click-middle": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
+    "on-click-right": "gdbus call --session --dest dotfiles.BarPanels --object-path /dotfiles/BarPanels --method org.freedesktop.Application.ActivateAction audio [] {} >/dev/null",
+    "tooltip": false,
     "max-volume": 150, // scroll may boost past 100%, matching the mic
   },
   // The source half of the pulseaudio module, as its own segment: red while live, dimmed when muted
@@ -247,9 +250,10 @@
     "format-bluetooth-muted": "{format_source}",
     "format-source": "<span color='#{{ .theme.error }}' rise='-1024'>\uf130</span> {volume}%",
     "format-source-muted": "<span fgalpha='80%' rise='-1024'>\uf131</span> {volume}%",
-    "tooltip-format": "{source_desc}",
-    "on-click": "pactl set-source-mute @DEFAULT_SOURCE@ toggle",
-    "on-click-right": "pavucontrol --tab=4",
+    "tooltip": false,
+    "on-click": "gdbus call --session --dest dotfiles.BarPanels --object-path /dotfiles/BarPanels --method org.freedesktop.Application.ActivateAction audio [] {} >/dev/null",
+    "on-click-middle": "pactl set-source-mute @DEFAULT_SOURCE@ toggle",
+    "on-click-right": "gdbus call --session --dest dotfiles.BarPanels --object-path /dotfiles/BarPanels --method org.freedesktop.Application.ActivateAction audio [] {} >/dev/null",
     // -l 1.5 caps the boost at 150%; pactl would boost the mic without limit
     "on-scroll-up": "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SOURCE@ 2%+",
     "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 2%-",
@@ -270,8 +274,8 @@
     "exec": "$HOME/.config/waybar/bluetooth.sh",
     "return-type": "json",
     "interval": 5,
-    "on-click": "blueman-manager",
-    "tooltip": true,
+    "on-click": "gdbus call --session --dest dotfiles.BarPanels --object-path /dotfiles/BarPanels --method org.freedesktop.Application.ActivateAction bluetooth [] {} >/dev/null",
+    "tooltip": false,
   },
   "custom/printer": {
     "exec": "$HOME/.config/waybar/printer.sh",
@@ -284,8 +288,8 @@
     "exec": "$HOME/.config/waybar/vpn.sh",
     "return-type": "json",
     "interval": 5,
-    "on-click": "$HOME/.config/waybar/vpn-menu.sh",
-    "tooltip": true,
+    "on-click": "gdbus call --session --dest dotfiles.BarPanels --object-path /dotfiles/BarPanels --method org.freedesktop.Application.ActivateAction vpn [] {} >/dev/null",
+    "tooltip": false,
   },
 
   "custom/focus": {

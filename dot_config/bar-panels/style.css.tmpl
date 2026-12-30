@@ -1,0 +1,388 @@
+/* Pops over the desktop, so it takes the lighter surface shade; controls are the bar's fill-only ones */
+* {
+  font-family: 'Montserrat', 'Font Awesome 6 Free Solid', 'Font Awesome 6 Free', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  color: #{{ .theme.text }};
+  outline: none;
+  box-shadow: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+
+window,
+window.background {
+  background: none;
+}
+
+.panel {
+  padding: 8px;
+  border-radius: 17px;
+  background-color: #{{ template "popover" . }};
+}
+
+.header {
+  padding: 4px 4px 8px 12px;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.scanning {
+  margin-right: 12px;
+  color: rgba({{ .theme.text_rgb }}, 0.5);
+}
+
+/* Switched-on toggles take the info colour, as on the bar */
+switch {
+  min-width: 40px;
+  min-height: 22px;
+  padding: 2px;
+  border: none;
+  border-radius: 999px;
+  background: rgba({{ .theme.text_rgb }}, 0.13);
+}
+
+switch:checked {
+  background: #{{ .theme.info }};
+}
+
+switch slider {
+  min-width: 18px;
+  min-height: 18px;
+  margin: 0;
+  border: none;
+  border-radius: 999px;
+  background: #{{ .theme.text }};
+}
+
+.section {
+  margin: 8px 12px 4px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: rgba({{ .theme.text_rgb }}, 0.5);
+}
+
+.list {
+  margin: 0;
+}
+
+scrollbar {
+  opacity: 0;
+}
+
+/* Rows carry detail lines under the name, so they highlight whole as cards rather than pills,
+   their radius nesting inside the panel's 17px less its 8px inset */
+.row {
+  margin-bottom: 2px;
+  border-radius: 9px;
+  transition: background-color 120ms;
+}
+
+.row:hover {
+  background-color: rgba({{ .theme.text_rgb }}, 0.07);
+}
+
+.row.active:hover {
+  background-color: rgba({{ .theme.accent_rgb }}, 0.38);
+}
+
+.row.open {
+  border-radius: 9px;
+  background-color: rgba({{ .theme.text_rgb }}, 0.07);
+}
+
+/* The connected network is "where you are", so it alone takes the accent, at the launcher's tint */
+.row.active {
+  border-radius: 9px;
+  background-color: rgba({{ .theme.accent_rgb }}, 0.3);
+}
+
+.row-button {
+  min-height: 0;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  transition: background-color 120ms;
+}
+
+.row-button:hover,
+.row-button:focus-visible {
+  background-color: rgba({{ .theme.text_rgb }}, 0.07);
+}
+
+/* Inside a row the whole card already highlights, so the line itself stays clear */
+.row .row-button:hover {
+  background: none;
+}
+
+.row-line {
+  padding-right: 8px;
+}
+
+.row-action {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: rgba({{ .theme.text_rgb }}, 0.6);
+  transition: background-color 120ms;
+}
+
+.row-action:hover,
+.row-action:focus-visible {
+  color: #{{ .theme.text }};
+  background-color: rgba({{ .theme.text_rgb }}, 0.13);
+}
+
+.row-action.danger:hover {
+  background-color: rgba({{ .theme.error_rgb }}, 0.3);
+}
+
+.row-action.confirm {
+  padding: 0 10px;
+  font-size: 12px;
+  color: #{{ .theme.text }};
+  background-color: rgba({{ .theme.error_rgb }}, 0.45);
+}
+
+.row-button:active {
+  background-color: rgba({{ .theme.text_rgb }}, 0.13);
+}
+
+.name {
+  font-size: 14px;
+}
+
+.row.active .name {
+  font-weight: 700;
+}
+
+.subtitle {
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba({{ .theme.text_rgb }}, 0.6);
+}
+
+.subtitle.error {
+  color: #{{ .theme.error }};
+}
+
+.icon {
+  font-family: 'Font Awesome 6 Free Solid', 'Font Awesome 6 Free', 'Font Awesome 6 Brands';
+  font-weight: 900;
+  font-size: 12px;
+}
+
+.icon.brand {
+  font-family: 'Font Awesome 6 Brands';
+  font-weight: 400;
+}
+
+.dim {
+  color: rgba({{ .theme.text_rgb }}, 0.5);
+}
+
+.percent {
+  font-family: 'Iosevka', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba({{ .theme.text_rgb }}, 0.6);
+}
+
+.lock {
+  min-width: 12px;
+}
+
+spinner {
+  color: rgba({{ .theme.text_rgb }}, 0.6);
+}
+
+/* Indented to line up with the network name, past the signal icon */
+.addresses {
+  padding: 0 8px 8px 38px;
+}
+
+.address {
+  min-height: 0;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+}
+
+.address label,
+.ap label {
+  font-family: 'Iosevka', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba({{ .theme.text_rgb }}, 0.75);
+}
+
+.aps {
+  padding: 0 8px 6px 38px;
+}
+
+.ap label {
+  color: rgba({{ .theme.text_rgb }}, 0.6);
+}
+
+.ap.in-use label {
+  font-weight: 700;
+  color: #{{ .theme.text }};
+}
+
+.ap label.stale {
+  color: rgba({{ .theme.text_rgb }}, 0.35);
+}
+
+.address:hover,
+.address:focus-visible {
+  background-color: rgba({{ .theme.text_rgb }}, 0.07);
+}
+
+.drawer {
+  padding: 4px 8px 8px 8px;
+}
+
+/* A field, not a button: neutral even when focused, so the accent stays reserved for the connection */
+.field,
+.field:focus-within {
+  min-height: 0;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: rgba({{ .theme.text_rgb }}, 0.07);
+}
+
+.field text {
+  background: none;
+}
+
+.field image {
+  color: rgba({{ .theme.text_rgb }}, 0.6);
+}
+
+.pill {
+  min-height: 0;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: rgba({{ .theme.text_rgb }}, 0.07);
+  transition: background-color 120ms;
+}
+
+.pill:hover,
+.pill:focus-visible {
+  background: rgba({{ .theme.text_rgb }}, 0.13);
+}
+
+.pill.danger:hover,
+.pill.danger:focus-visible {
+  background: rgba({{ .theme.error_rgb }}, 0.3);
+}
+
+.empty {
+  padding: 16px 12px;
+  color: rgba({{ .theme.text_rgb }}, 0.6);
+}
+
+.footer {
+  margin-top: 6px;
+}
+
+/* Sliders are the bar's fill-only look: the fill is text-coloured, since the accent means "where you are" */
+scale trough {
+  min-height: 6px;
+  border: none;
+  border-radius: 999px;
+  background: rgba({{ .theme.text_rgb }}, 0.13);
+}
+
+scale highlight {
+  border: none;
+  border-radius: 999px;
+  background: #{{ .theme.text }};
+}
+
+scale slider {
+  min-width: 16px;
+  min-height: 16px;
+  margin: -5px;
+  border: none;
+  border-radius: 999px;
+  background: #{{ .theme.text }};
+}
+
+scale marks mark indicator {
+  min-width: 2px;
+  min-height: 4px;
+  background: rgba({{ .theme.text_rgb }}, 0.35);
+}
+
+.volume {
+  padding: 4px 12px;
+}
+
+.volume.muted scale highlight {
+  background: rgba({{ .theme.text_rgb }}, 0.35);
+}
+
+.mute {
+  min-height: 0;
+  min-width: 0;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+}
+
+.mute:hover,
+.mute:focus-visible {
+  background-color: rgba({{ .theme.text_rgb }}, 0.13);
+}
+
+/* A live microphone is red, as on the bar */
+.mute.live .glyph {
+  color: #{{ .theme.error }};
+}
+
+.glyph {
+  font-size: 14px;
+}
+
+.kind {
+  font-size: 16px;
+}
+
+.row-button.device.other .kind {
+  color: rgba({{ .theme.text_rgb }}, 0.6);
+}
+
+.row-button.device.current {
+  border-radius: 9px;
+  background-color: rgba({{ .theme.accent_rgb }}, 0.3);
+}
+
+.row-button.device.current:hover {
+  background-color: rgba({{ .theme.accent_rgb }}, 0.3);
+}
+
+.row-button.device.current .name {
+  font-weight: 700;
+}
+
+.app {
+  padding: 4px 0;
+}
+
+.app > box:first-child {
+  padding: 0 12px;
+}

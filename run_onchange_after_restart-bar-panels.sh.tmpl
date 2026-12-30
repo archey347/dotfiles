@@ -1,0 +1,8 @@
+{{ if .is_hyprland -}}
+#!/usr/bin/env bash
+{{ range glob (joinPath .chezmoi.sourceDir "dot_config/bar-panels/*") -}}
+# {{ base . }}: {{ include . | sha256sum }}
+{{ end -}}
+# The panels stay resident, so they only run new code once restarted; the next click starts them again.
+pkill -f "$HOME/.config/bar-panels/bar-panels" || true
+{{ end -}}

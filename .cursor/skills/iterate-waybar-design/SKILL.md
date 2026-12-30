@@ -19,7 +19,7 @@ and is applied to `~/.config/waybar/` via chezmoi.
 | `dot_config/waybar/config.jsonc` | `~/.config/waybar/config.jsonc` | Module layout, ordering, and behavior |
 | `dot_config/waybar/style.css` | `~/.config/waybar/style.css` | All visual styling (colors, fonts, spacing, shapes) |
 | `dot_config/waybar/power_menu.xml` | `~/.config/waybar/power_menu.xml` | Power menu popup structure |
-| `dot_config/waybar/executable_wifi-menu.sh` | `~/.config/waybar/wifi-menu.sh` | Wi-Fi menu script (on-click handler) |
+| `dot_config/bar-panels/` | `~/.config/bar-panels/` | Pop-over panels (wifi, VPN, Bluetooth) the bar's buttons open over D-Bus |
 
 ## Iteration Workflow
 

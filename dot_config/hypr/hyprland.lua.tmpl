@@ -46,6 +46,8 @@ hl.on("hyprland.start", function()
     -- Idle handling lives in hypridle.conf (lock, then DPMS off). Replaces swayidle,
     -- which had no DPMS timeout — panels stayed lit indefinitely behind the lock.
     hl.exec_cmd("hypridle")
+    -- The bar's pop-over panels, started hidden so even the first click opens one instantly
+    hl.exec_cmd("~/.config/bar-panels/bar-panels --gapplication-service")
     -- Without a polkit agent, GUI privilege prompts (blueman, virt-manager) fail silently.
     -- hyprpolkitagent shows fingerprint and password in one window; lxpolkit stacked a
     -- separate fingerprint dialog over a user picker.
@@ -498,6 +500,13 @@ hl.window_rule({
 hl.layer_rule({
     name  = "wofi",
     match = { namespace = "wofi" },
+    blur  = true,
+    ignore_alpha = 0,
+})
+
+hl.layer_rule({
+    name  = "bar-panel",
+    match = { namespace = "bar-panel" },
     blur  = true,
     ignore_alpha = 0,
 })

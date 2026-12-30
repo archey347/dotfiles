@@ -1,0 +1,4 @@
+# Lets a bar button start the panels on first click; afterwards they stay resident
+[D-BUS Service]
+Name=dotfiles.BarPanels
+Exec={{ .chezmoi.homeDir }}/.config/bar-panels/bar-panels --gapplication-service

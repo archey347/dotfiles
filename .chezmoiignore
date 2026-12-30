@@ -21,6 +21,7 @@ configure-chezmoi-git.sh
 {{- if not (get . "liquid_glass") }}
 .config/waybar/glass-*.css
 .config/wofi/glass-*.css
+.config/bar-panels/glass-*.css
 .config/swaync/glass-*.css
 .local/share/themes/Prompter/gtk-3.0/glass-*.css
 .config/hypr/glass.sh
@@ -33,6 +34,7 @@ configure-chezmoi-git.sh
 .local/share/themes/Prompter
 .config/waybar
 .config/wofi
+.config/bar-panels
 .config/swaylock
 .config/swaync
 bin/replace-hypr-wallpapers

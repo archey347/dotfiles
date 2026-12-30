@@ -1,0 +1,228 @@
+import os
+import socket
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
+gi.require_version("Gtk4LayerShell", "1.0")
+from gi.repository import Gdk, Gio, GLib, Gtk
+from gi.repository import Gtk4LayerShell as LayerShell
+
+WIDTH = 360
+TOP = {{ add .bar.margin_top .bar.height 4 }}
+EDGE = 4
+CONFIG = os.path.dirname(os.path.realpath(__file__))
+
+GEAR = "\uf013"
+
+
+def pill(label, callback, *classes):
+    button = Gtk.Button(label=label, css_classes=["pill", *classes])
+    button.connect("clicked", lambda *_: callback())
+    return button
+
+
+def copy_button(text, *classes, tooltip="Copy"):
+    label = Gtk.Label(label=text, xalign=0, ellipsize=3)
+    button = Gtk.Button(child=label, css_classes=["address", *classes], tooltip_text=tooltip)
+    button.value = text
+
+    def copy(*_):
+        button.get_clipboard().set(text)
+        label.set_label("Copied")
+        GLib.timeout_add(900, lambda: label.set_label(text) and False)
+
+    button.connect("clicked", copy)
+    return button
+
+
+def fill_lines(box, texts, make):
+    # Rebuilt only on change, so a periodic refresh never swaps a button out from under a click
+    if getattr(box, "shown", None) == texts:
+        return
+    box.shown = texts
+    while (child := box.get_first_child()):
+        box.remove(child)
+    for text in texts:
+        box.append(make(text))
+    box.set_visible(bool(texts))
+
+
+def clear(box):
+    while (child := box.get_first_child()):
+        box.remove(child)
+
+
+def run_async(argv, done):
+    """Runs argv without blocking; done(ok, stdout, stderr) is called on the main loop."""
+    try:
+        proc = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
+    except GLib.Error as error:
+        done(False, "", error.message)
+        return
+
+    def finished(proc, result):
+        try:
+            _ok, out, err = proc.communicate_utf8_finish(result)
+        except GLib.Error as error:
+            done(False, "", error.message)
+            return
+        done(proc.get_successful(), out or "", err or "")
+
+    proc.communicate_utf8_async(None, None, finished)
+
+
+def cursor_position():
+    # Straight to Hyprland's socket: spawning hyprctl took most of the time to show a panel
+    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", ""), "hypr",
+                        os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""), ".socket.sock")
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+            sock.settimeout(0.2)
+            sock.connect(path)
+            sock.sendall(b"cursorpos")
+            x, y = (int(v) for v in sock.recv(64).decode().split(","))
+            return x, y
+    except (ValueError, OSError):
+        return None
+
+
+class Popover(Gtk.ApplicationWindow):
+    """A bar pop-over: a card under the pointer on a transparent full-screen layer.
+
+    Subclasses fill self.body, and override refresh() (called after each show), tick() (every
+    TICK seconds while shown), on_hide(), and set_client() for the shared NetworkManager client.
+    Nothing a subclass does on the main loop may block: use run_async and libnm's *_async calls.
+    """
+
+    TITLE = ""
+    TICK = 3
+
+    def __init__(self, app, name):
+        super().__init__(application=app, title=self.TITLE)
+        self.name = name
+        self.tick_source = 0
+
+        # The layer covers the screen so a click anywhere outside the card closes it
+        LayerShell.init_for_window(self)
+        LayerShell.set_namespace(self, "bar-panel")
+        LayerShell.set_layer(self, LayerShell.Layer.TOP)
+        LayerShell.set_exclusive_zone(self, -1)
+        self.cover_screen(True)
+
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", self.on_key)
+        self.add_controller(keys)
+        outside = Gtk.GestureClick(button=0)
+        outside.connect("pressed", self.on_press)
+        self.add_controller(outside)
+        self.connect("close-request", lambda *_: self.dismiss() or True)
+
+        self.card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["panel", name],
+                            width_request=WIDTH, halign=Gtk.Align.START, valign=Gtk.Align.START,
+                            margin_top=TOP)
+        self.set_child(self.card)
+
+        self.header = Gtk.Box(css_classes=["header"])
+        self.header.append(Gtk.Label(label=self.TITLE, xalign=0, hexpand=True, css_classes=["title"]))
+        self.card.append(self.header)
+        self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.card.append(self.body)
+
+    def add_settings_footer(self, label, argv):
+        footer = Gtk.Button(css_classes=["row-button", "footer"])
+        line = Gtk.Box(spacing=12)
+        line.append(Gtk.Label(label=GEAR, css_classes=["icon", "dim"]))
+        line.append(Gtk.Label(label=label, xalign=0))
+        footer.set_child(line)
+
+        def launch(*_):
+            try:
+                Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE)
+            except GLib.Error:
+                pass
+            self.dismiss()
+
+        footer.connect("clicked", launch)
+        self.card.append(footer)
+
+    def set_client(self, client):
+        pass
+
+    def refresh(self):
+        pass
+
+    def tick(self):
+        pass
+
+    def on_hide(self):
+        pass
+
+    def cover_screen(self, cover):
+        for edge in (LayerShell.Edge.TOP, LayerShell.Edge.BOTTOM, LayerShell.Edge.LEFT, LayerShell.Edge.RIGHT):
+            LayerShell.set_anchor(self, edge, cover or edge in (LayerShell.Edge.TOP, LayerShell.Edge.LEFT))
+        # On-demand rather than exclusive, so a panel can never hold the keyboard hostage
+        LayerShell.set_keyboard_mode(self, LayerShell.KeyboardMode.ON_DEMAND if cover
+                                     else LayerShell.KeyboardMode.NONE)
+
+    def warm_up(self, done):
+        # One invisible draw at start-up sets up GTK's renderer, which made the first real show take
+        # half a second; it is shrunk to the card's corner so it can't swallow clicks meanwhile
+        self.cover_screen(False)
+        self.card.set_opacity(0)
+        self.present()
+
+        def painted(clock):
+            clock.disconnect(handler)
+            self.set_visible(False)
+            self.card.set_opacity(1)
+            self.cover_screen(True)
+            done()
+
+        clock = self.get_frame_clock()
+        handler = clock.connect("after-paint", painted)
+
+    def reveal(self):
+        monitor, left = self.placement()
+        if monitor:
+            LayerShell.set_monitor(self, monitor)
+        self.card.set_margin_start(left)
+        self.present()
+        # After the first frame, so the panel appears at once and fills in a moment later
+        GLib.idle_add(lambda: self.refresh() and False)
+        if not self.tick_source:
+            self.tick_source = GLib.timeout_add_seconds(self.TICK, lambda: self.tick() or True)
+
+    def dismiss(self):
+        # Hidden rather than destroyed, so the next click shows it without starting Python again
+        self.set_visible(False)
+        if self.tick_source:
+            GLib.source_remove(self.tick_source)
+            self.tick_source = 0
+        self.on_hide()
+
+    def placement(self):
+        # The pointer is still on the bar button that opened the panel, so centre under it
+        pos = cursor_position()
+        if not pos:
+            return None, EDGE
+        x, y = pos
+        monitors = Gdk.Display.get_default().get_monitors()
+        for i in range(monitors.get_n_items()):
+            monitor = monitors.get_item(i)
+            g = monitor.get_geometry()
+            if g.x <= x < g.x + g.width and g.y <= y < g.y + g.height:
+                return monitor, max(EDGE, min(x - g.x - WIDTH // 2, g.width - WIDTH - EDGE))
+        return None, EDGE
+
+    def on_key(self, _ctrl, keyval, _code, _state):
+        if keyval == Gdk.KEY_Escape:
+            self.dismiss()
+            return True
+        return False
+
+    def on_press(self, _gesture, _n, x, y):
+        picked = self.pick(x, y, Gtk.PickFlags.DEFAULT)
+        if picked is None or not (picked is self.card or picked.is_ancestor(self.card)):
+            self.dismiss()
