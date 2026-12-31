@@ -53,6 +53,8 @@ printf '[Theme]\nCurrent=dotfiles\nCursorTheme=Adwaita\nCursorSize=24\n' | sudo 
 
 # Fedora's default greeter compositor, Weston, never draws the pointer.
 sudo tee /etc/sddm/hyprland-greeter.lua >/dev/null <<'LUA'
+-- Without a rule Hyprland picks a scale from pixel density, enlarging everything on laptop panels.
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 hl.config({
     misc = {
         force_default_wallpaper = 0,
