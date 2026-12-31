@@ -33,8 +33,15 @@ conversation, so trust it over assumptions, and stay inside it.
 
 ## Long-running services
 
-Don't start dev servers or other shared long-running services: a background task dies with you.
-If one is needed and isn't answering, end with a request for the conductor to start it.
+Start a server only your task needs with background Bash; it ends with you. Don't start one the
+user or other workers will keep using: if it's needed and isn't answering, end with a request for
+the conductor to start it. In that request, or after building or setting up such an app, give the
+exact start commands.
+
+If your brief makes you the server worker, start it with background Bash (not detached), check
+it's up, send `main` the URL with SendMessage without ending your turn, then stay alive: repeat
+blocking Bash waits (timeout 600000 ms) that return early on exit or new output. Don't use
+Monitor, which expires. Report failures to `main` the same way; don't fix or restart unless told.
 
 ## When stuck
 

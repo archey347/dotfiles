@@ -60,9 +60,11 @@ Then tell the user in one line what you started, and don't wait on it.
 
 ## Shared services
 
-Long-running services workers need, such as dev servers, are yours to start, as
-background Bash tasks running the project's allowlisted scripts, because a worker's background
-tasks die with the worker. When a worker asks for one, start it and resume the worker.
+A server only one task needs is that task's worker's to start. One the user or several workers
+will keep using, such as a dev server, gets a dedicated worker, not you: brief it as the server
+worker with the exact start commands (a worker that set up the app hands them back). One can hold
+a related set, such as an API and its web app. When it sends the URL, relay it and resume any
+worker waiting on it. TaskStop it to stop the servers; they also end with the session.
 
 ## Pull requests
 
