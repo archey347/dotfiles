@@ -18,6 +18,7 @@
     is_hyprland       = false
     is_work_machine   = false
     k617              = false
+    thermald          = false
     liquid_glass      = false
     1984              = false
 {{- else }}
@@ -28,6 +29,7 @@
     is_hyprland       = {{ promptBoolOnce . "is_hyprland" "Is this a Hyprland system" }}
     is_work_machine   = {{ promptBoolOnce . "is_work_machine" "Is this a work machine (uses a secondary chezmoi source dir)" }}
     k617              = {{ promptBoolOnce . "k617" "Build and install the Redragon K617 lighting package" false }}
+    thermald          = {{ promptBoolOnce . "thermald" "Is this an Intel laptop (installs thermald)" false }}
 {{- if promptBoolOnce . "is_hyprland" "Is this a Hyprland system" }}
     aq_drm_devices    = {{ promptStringOnce . "aq_drm_devices" "AQ_DRM_DEVICES (e.g. /dev/dri/card1:/dev/dri/card0, blank to skip)" | quote }}
     libva_driver_name = {{ promptStringOnce . "libva_driver_name" "LIBVA_DRIVER_NAME (e.g. iHD, radeonsi, blank to skip)" | quote }}

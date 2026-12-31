@@ -1,0 +1,9 @@
+{{ if and (index . "thermald" | default false) (lookPath "dnf") -}}
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Fedora enables it on install but does not start it.
+if ! systemctl is-enabled --quiet thermald.service || ! systemctl is-active --quiet thermald.service; then
+    sudo systemctl enable --now thermald.service
+fi
+{{ end -}}

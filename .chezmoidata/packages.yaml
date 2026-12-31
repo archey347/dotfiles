@@ -15,6 +15,9 @@ packages:
         - "iosevka-fonts"
         - "iosevka-term-fonts"
         - "julietaula-montserrat-fonts"
+    thermald:
+      dnf:
+        - "thermald"
     hyprland:
       coprs:
         - "nett00n/hyprland"

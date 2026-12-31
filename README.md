@@ -27,6 +27,7 @@ Machine-specific settings live in `~/.config/chezmoi/chezmoi.toml`:
 |---|---|
 | `claude_only` | Minimal headless profile: only `~/.claude` and `bin/claude-settings-merge` (see below) |
 | `is_hyprland` | Enable Hyprland packages and config |
+| `thermald` | Install and enable thermald, for Intel laptops only |
 | `lock_timeout` | Inactivity timeout before screen locks (seconds) |
 | `1984` | Record which desktop has focus, for workday metrics (default off, see below) |
 | `monitors` | Monitor layout (pipe-separated Hyprland monitor strings) |
